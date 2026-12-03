@@ -35,7 +35,7 @@
     "applicationCategory": "UtilitiesApplication",
     "description": "A voice assistant for the Windows desktop that runs on any Ollama model or your own OpenAI API key.",
     "url": "https://snaehath.github.io/Byte/",
-    "downloadUrl": "https://github.com/Snaehath/Byte/releases",
+    "downloadUrl": "https://github.com/Snaehath/Byte/releases/latest/download/byte_0.1.0_x64_en-US.msi",
     "image": "https://raw.githubusercontent.com/Snaehath/Byte/main/src-tauri/icons/icon.png",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
@@ -114,9 +114,20 @@
       background: radial-gradient(closest-side, rgba(122, 168, 255, 0.16), transparent 70%);
       pointer-events: none;
     }
-    /* The orb: same shader as the app. The canvas includes room for its glow. */
-    .orb { position: relative; flex: none; }
-    .orb canvas {
+    /* ---------- Tour orb ----------
+       One orb (the app's shader) travels down the page like a guide. Empty "stop"
+       boxes mark where it rests; it changes gradient at each stop. */
+    .stop { pointer-events: none; }
+    .stop-hero { width: 300px; height: 300px; margin: -24px auto 18px; }
+    .stop-mini { width: 76px; height: 76px; margin: -10px; flex: none; }
+    .has-stop { position: relative; }
+    .stop-side { position: absolute; top: -18px; right: 40px; width: 132px; height: 132px; }
+    .tour-orb {
+      position: fixed; left: 0; top: 0; z-index: 40; width: 320px; height: 320px;
+      pointer-events: none; will-change: transform, opacity; transform-origin: 50% 50%;
+      transform: translate3d(-400px, -400px, 0);
+    }
+    .tour-orb canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
       /* Clip to a soft circle so the glow can never show the canvas's square edge. */
       -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
@@ -127,9 +138,20 @@
       background: radial-gradient(circle at 35% 30%, #f4f0ff, #4fd8ff 34%, #6d5cff 80%);
       box-shadow: 0 0 40px rgba(163, 130, 255, 0.45);
     }
-    .orb.no-webgl canvas { display: none; }
-    .orb.no-webgl .orb-fallback { display: block; }
-    .orb-hero { width: 300px; height: 300px; margin: -24px auto 18px; }
+    .tour-orb.no-webgl canvas { display: none; }
+    .tour-orb.no-webgl .orb-fallback { display: block; }
+    .tour-bubble {
+      position: fixed; left: 0; top: 0; z-index: 41; max-width: 270px;
+      padding: 11px 15px; border-radius: 16px 16px 4px 16px;
+      background: rgba(20, 22, 32, 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 0 0 1px var(--line-2), 0 18px 40px -14px rgba(0, 0, 0, 0.8);
+      font-size: 14.5px; line-height: 1.4; color: var(--text);
+      pointer-events: none; opacity: 0; transition: opacity 0.25s ease;
+    }
+    .tour-bubble.show { opacity: 1; }
+    .tour-bubble small { display: block; margin-bottom: 3px; color: var(--text-3); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .tour-bubble .w { opacity: 0.15; transition: opacity 0.18s ease; }
+    .tour-bubble .w.on { opacity: 1; }
 
     .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--text-2); margin-bottom: 22px; }
     .eyebrow b { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
@@ -236,7 +258,6 @@
 
     .presence { position: absolute; right: 3%; bottom: 13%; display: flex; align-items: flex-end; gap: 10px; flex-direction: row-reverse; transition: bottom 0.5s var(--ease); }
     .desk.has-panel .presence { bottom: 34%; }
-    .orb-mini { width: 76px; height: 76px; margin: -10px; }
     .bubble {
       max-width: 260px; padding: 9px 13px; border-radius: 14px 14px 4px 14px;
       background: rgba(30, 33, 45, 0.96); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
@@ -361,7 +382,10 @@
       .wrap { padding: 0 20px; }
       body { font-size: 16px; }
       .hero { padding: 120px 0 70px; }
-      .orb-hero { width: 230px; height: 230px; margin-top: -16px; }
+      .stop-hero { width: 230px; height: 230px; margin-top: -16px; }
+      .stop-side { top: -6px; right: 14px; width: 76px; height: 76px; }
+      .has-stop .head { padding-right: 70px; }
+      .tour-bubble { max-width: min(250px, 70vw); font-size: 13.5px; }
       .captions { flex-wrap: wrap; }
       .captions .tool { margin-left: 0; }
       section.block { padding-top: 90px; }
@@ -413,14 +437,12 @@
 
   <header class="hero" id="top">
     <div class="wrap">
-      <div class="orb orb-hero" id="hero-orb" role="img" aria-label="Byte's animated orb">
-        <canvas aria-hidden="true"></canvas><span class="orb-fallback" aria-hidden="true"></span>
-      </div>
+      <div class="stop stop-hero" data-stop="hero" data-variant="aurora" role="img" aria-label="Byte's animated orb"></div>
       <div class="eyebrow mono rv"><b aria-hidden="true"></b>Voice assistant for Windows 10 &amp; 11</div>
       <h1 class="said" id="headline">Talk to your PC.<br /> It talks back.</h1>
       <p class="lede rv">Byte lives in the corner of your desktop. Say “Hey Byte” and ask — it opens apps, plays music, sets timers, tidies windows and reads your screen, then answers out loud.</p>
       <div class="ctas rv">
-        <a class="btn btn-main" href="https://github.com/Snaehath/Byte/releases" rel="noopener"><svg aria-hidden="true"><use href="#i-win"/></svg>Download for Windows</a>
+        <a class="btn btn-main" href="https://github.com/Snaehath/Byte/releases/latest/download/byte_0.1.0_x64_en-US.msi" download><svg aria-hidden="true"><use href="#i-win"/></svg>Download .msi for Windows</a>
         <a class="btn btn-ghost" href="#desktop">See it work</a>
       </div>
       <p class="note mono rv">Free · Runs on your PC · Any Ollama model or your OpenAI key</p>
@@ -457,7 +479,7 @@
             <div class="toast" id="w-toast"><span class="app-icon" aria-hidden="true"></span><div><strong>Byte reminder</strong><span>stretch · 20 minutes later</span></div></div>
             <div class="vol" id="w-vol"><svg aria-hidden="true"><use href="#i-vol"/></svg><div class="track"><span></span></div>52</div>
             <div class="presence">
-              <div class="orb orb-mini" id="mini-orb" aria-hidden="true"><canvas></canvas><span class="orb-fallback"></span></div>
+              <div class="stop stop-mini" data-stop="desktop" data-variant="ocean" aria-hidden="true"></div>
               <div class="bubble" id="bubble"><small id="b-who">You</small><span id="b-text"></span></div>
             </div>
             <div class="taskbar"><i class="open" id="tb-editor"></i><i id="tb-browser"></i><i></i><i></i><time id="clock">10:24</time></div>
@@ -468,7 +490,8 @@
     </section>
 
     <section class="block" id="say" aria-labelledby="say-title">
-      <div class="wrap">
+      <div class="wrap has-stop">
+        <div class="stop stop-side" data-stop="say" data-variant="dusk" data-say="Here's the fun part — just talk to me like you would to anyone." aria-hidden="true"></div>
         <div class="head rv">
           <span class="tag">What to say</span>
           <h2 id="say-title">Just say it <span class="dim">the way you'd say it.</span></h2>
@@ -479,7 +502,8 @@
     </section>
 
     <section class="block" aria-labelledby="how-title">
-      <div class="wrap">
+      <div class="wrap has-stop">
+        <div class="stop stop-side" data-stop="mint" data-variant="mint" data-say="This is what happens in the second after you speak." aria-hidden="true"></div>
         <div class="head rv">
           <span class="tag">How it works</span>
           <h2 id="how-title">Four steps, <span class="dim">a couple of seconds.</span></h2>
@@ -494,7 +518,8 @@
     </section>
 
     <section class="block" id="models" aria-labelledby="models-title">
-      <div class="wrap">
+      <div class="wrap has-stop">
+        <div class="stop stop-side" data-stop="models" data-variant="ember" data-say="I can think on your PC, or with your OpenAI key. You pick." aria-hidden="true"></div>
         <div class="head rv">
           <span class="tag">Models</span>
           <h2 id="models-title">Your PC or OpenAI. <span class="dim">Your call.</span></h2>
@@ -526,14 +551,16 @@
     </section>
 
     <section class="block" aria-labelledby="privacy-title">
-      <div class="wrap">
+      <div class="wrap has-stop">
+        <div class="stop stop-side" data-stop="nebula" data-variant="nebula" data-say="And here's how I treat your stuff." aria-hidden="true"></div>
         <div class="head rv"><span class="tag" id="privacy-title">Privacy</span></div>
         <p class="read" id="read">Byte runs on your PC by default. It asks before it looks at your screen. It forgets a conversation after a few quiet minutes. It only remembers what you ask it to. And it never says it did something it didn't.</p>
       </div>
     </section>
 
     <section class="block" id="setup" aria-labelledby="setup-title">
-      <div class="wrap">
+      <div class="wrap has-stop">
+        <div class="stop stop-side" data-stop="setup" data-variant="aurora" data-say="Want me on your desktop? Four steps." aria-hidden="true"></div>
         <div class="head rv">
           <span class="tag">Setup</span>
           <h2 id="setup-title">Ready in about <span class="dim">ten minutes.</span></h2>
@@ -557,7 +584,7 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
           </article>
           <article class="step rv">
             <h3>Install Byte</h3>
-            <p>Run the <code>.msi</code> from <a href="https://github.com/Snaehath/Byte/releases" rel="noopener">GitHub Releases</a>, or build it with Rust:</p>
+            <p>Run the <a href="https://github.com/Snaehath/Byte/releases/latest/download/byte_0.1.0_x64_en-US.msi" download><code>.msi</code> installer</a>, or build it with Rust:</p>
             <div class="code"><pre><code><span class="p">&gt; </span>git clone https://github.com/Snaehath/Byte.git
 <span class="p">&gt; </span>cd Byte/src-tauri
 <span class="p">&gt; </span>cargo tauri build</code></pre><button class="copy" type="button" aria-label="Copy build commands"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>
@@ -571,7 +598,8 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
     </section>
 
     <section class="block" id="faq" aria-labelledby="faq-title">
-      <div class="wrap">
+      <div class="wrap has-stop">
+        <div class="stop stop-side" data-stop="faq" data-variant="ocean" data-say="Still curious? Tap a question." aria-hidden="true"></div>
         <div class="head rv">
           <span class="tag">FAQ</span>
           <h2 id="faq-title">Good questions.</h2>
@@ -595,7 +623,7 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
         <h2>Say “Hey Byte”.</h2>
         <p>Free for Windows 10 and 11. Set up in minutes.</p>
         <div class="ctas">
-          <a class="btn btn-main" href="https://github.com/Snaehath/Byte/releases" rel="noopener"><svg aria-hidden="true"><use href="#i-win"/></svg>Download for Windows</a>
+          <a class="btn btn-main" href="https://github.com/Snaehath/Byte/releases/latest/download/byte_0.1.0_x64_en-US.msi" download><svg aria-hidden="true"><use href="#i-win"/></svg>Download .msi for Windows</a>
           <a class="btn btn-ghost" href="https://github.com/Snaehath/Byte" rel="noopener"><svg aria-hidden="true"><use href="#i-gh"/></svg>View source</a>
         </div>
       </div>
@@ -641,12 +669,24 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
         });
       }
 
-      /* ---------- Orb (same shader and states as the app) ---------- */
-      var ORB_STATES = {
-        idle:      { colors: ['#1d3bff', '#62c6ff', '#e9f3ff'], speed: 0.14, swirl: 0.15, glow: 0.35, scale: 1.00 },
-        listening: { colors: ['#0a7cff', '#3fe0ff', '#f1fdff'], speed: 0.26, swirl: 0.35, glow: 0.55, scale: 1.03 },
-        thinking:  { colors: ['#5b21f6', '#b28dff', '#ffd6fb'], speed: 0.42, swirl: 0.85, glow: 0.50, scale: 0.97 },
-        speaking:  { colors: ['#1f4dff', '#3ad2ff', '#b8ffe6'], speed: 0.32, swirl: 0.45, glow: 0.60, scale: 1.02 }
+      /* ---------- Tour orb ----------
+         One orb (the app's shader) travels between "stops" as you scroll, blending
+         to each stop's gradient and saying a line when it arrives. */
+      // Motion per state, matching the app. Colours come from the stop's variant.
+      var DYN = {
+        idle:      { speed: 0.14, swirl: 0.15, glow: 0.35, scale: 1.00 },
+        listening: { speed: 0.26, swirl: 0.35, glow: 0.55, scale: 1.03 },
+        thinking:  { speed: 0.42, swirl: 0.85, glow: 0.50, scale: 0.97 },
+        speaking:  { speed: 0.32, swirl: 0.45, glow: 0.60, scale: 1.02 }
+      };
+      // Gradient variants: [deep, mid, highlight].
+      var VARIANTS = {
+        aurora: ['#5a3cff', '#4fd8ff', '#f6f2ff'],
+        ocean:  ['#1d3bff', '#3fd0ff', '#e9f3ff'],
+        dusk:   ['#7a2cff', '#ff6fb5', '#ffe0cc'],
+        mint:   ['#06756a', '#3ff0c2', '#eafff7'],
+        ember:  ['#d9381e', '#ffb347', '#fff0d6'],
+        nebula: ['#3a1c9c', '#b28dff', '#ffd6fb']
       };
       var ORB_VERT = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
       var ORB_FRAG = [
@@ -663,7 +703,7 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
         '  float R = 0.70 * uScale * (1.0 + 0.012*sin(uPhase*3.2) + uLevel*0.075);',
         '  float r = length(p);',
         '  float halo = exp(-max(r-R, 0.0)*7.0) * smoothstep(R-0.02, R+0.01, r);',
-        '  halo *= 1.0 - smoothstep(0.8, 0.98, r); // fade out before the canvas edge',
+        '  halo *= 1.0 - smoothstep(0.8, 0.98, r);',
         '  vec3 haloCol = mix(uC1, uC2, 0.6) * halo * (uGlow + uLevel*0.6) * 0.6;',
         '  float haloA = halo * (uGlow + uLevel*0.6) * 0.5;',
         '  float inside = 1.0 - smoothstep(R - px*1.2, R + px*0.6, r);',
@@ -688,14 +728,34 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
         '}'
       ].join('\n');
       function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function smooth(e0, e1, x) { var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
 
-      // Returns { set(state) }. Falls back to a static sphere without WebGL.
-      function createOrb(wrap) {
-        var canvas = wrap.querySelector('canvas');
-        var noop = { set: function () {} };
-        var gl = null;
+      var tour = (function () {
+        var SIZE = 320; // canvas box in CSS px; scaled to each stop's box
+        var orbEl = document.createElement('div');
+        orbEl.className = 'tour-orb';
+        orbEl.setAttribute('aria-hidden', 'true');
+        orbEl.innerHTML = '<canvas></canvas><span class="orb-fallback"></span>';
+        document.body.appendChild(orbEl);
+        var say = document.createElement('div');
+        say.className = 'tour-bubble';
+        say.setAttribute('aria-hidden', 'true'); // narration; the same content is on the page
+        document.body.appendChild(say);
+
+        var stops = Array.prototype.map.call(document.querySelectorAll('[data-stop]'), function (el) {
+          return {
+            el: el, name: el.dataset.stop, say: el.dataset.say || '',
+            colors: (VARIANTS[el.dataset.variant] || VARIANTS.aurora).map(rgb),
+            scale: parseFloat(el.dataset.scale || '1'), state: 'idle'
+          };
+        });
+        var byName = {};
+        stops.forEach(function (st) { byName[st.name] = st; });
+
+        // WebGL setup (static fallback sphere if unavailable).
+        var canvas = orbEl.querySelector('canvas'), gl = null, prog = null, U = {};
         try { gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: true }); } catch (e) {}
-        var prog = null;
         if (gl) {
           var compile = function (type, src) { var sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null; };
           var vs = compile(gl.VERTEX_SHADER, ORB_VERT), fs = compile(gl.FRAGMENT_SHADER, ORB_FRAG);
@@ -704,58 +764,129 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
             if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) prog = null;
           }
         }
-        if (!prog) { wrap.classList.add('no-webgl'); return noop; }
-
-        gl.useProgram(prog);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-        var loc = gl.getAttribLocation(prog, 'aPos');
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        var U = {};
-        ['uRes', 'uPhase', 'uSwirl', 'uLevel', 'uGlow', 'uScale', 'uC1', 'uC2', 'uC3'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
-        gl.clearColor(0, 0, 0, 0);
-
-        var state = 'idle', level = 0, phase = Math.random() * 50, last = 0, visible = true, running = false;
-        var cur = { c: ORB_STATES.idle.colors.map(rgb), speed: 0.14, swirl: 0.15, glow: 0.35, scale: 1 };
-        function resize() {
+        if (prog) {
+          gl.useProgram(prog);
+          gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          var loc = gl.getAttribLocation(prog, 'aPos');
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+          ['uRes', 'uPhase', 'uSwirl', 'uLevel', 'uGlow', 'uScale', 'uC1', 'uC2', 'uC3'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+          gl.clearColor(0, 0, 0, 0);
           var dpr = Math.min(window.devicePixelRatio || 1, 2);
-          var w = Math.round(canvas.clientWidth * dpr), hgt = Math.round(canvas.clientHeight * dpr);
-          if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
-          gl.viewport(0, 0, w, hgt);
+          canvas.width = canvas.height = Math.round(SIZE * dpr);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+        } else {
+          orbEl.classList.add('no-webgl');
         }
+
+        // Where the orb should be right now, from the stops around the middle of the screen.
+        function target() {
+          var focus = window.innerHeight * 0.5;
+          var pts = stops.map(function (st) {
+            var r = st.el.getBoundingClientRect();
+            return { st: st, x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width * st.scale };
+          });
+          var i = 0;
+          while (i < pts.length - 1 && pts[i + 1].y <= focus) i++;
+          var a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)];
+          var raw = b === a ? 0 : (focus - a.y) / (b.y - a.y);
+          if (i === 0 && focus < a.y) raw = 0;
+          // Rest at each stop for a while, then glide to the next.
+          var t = b === a ? 0 : smooth(0.22, 0.78, raw);
+          // Swing out to the side while travelling, so it flies rather than slides.
+          var arc = Math.sin(Math.PI * t) * Math.min(160, window.innerWidth * 0.12) * (b.x >= a.x ? -1 : 1);
+          return {
+            a: a, b: b, t: t,
+            x: lerp(a.x, b.x, t) + arc, y: lerp(a.y, b.y, t),
+            size: lerp(a.size, b.size, t)
+          };
+        }
+
+        var pos = null, level = 0, phase = Math.random() * 50, last = performance.now(), running = false;
+        var cur = { c: stops[0].colors.map(function (c) { return c.slice(); }), speed: 0.14, swirl: 0.15, glow: 0.35, scale: 1 };
+        var settled = null, typing = [];
+
+        function narrate(st) {
+          typing.forEach(clearTimeout); typing = [];
+          if (!st || !st.say) { say.classList.remove('show'); return; }
+          say.innerHTML = '<small>Byte</small>';
+          var span = document.createElement('span');
+          say.appendChild(span);
+          var ws = st.say.split(' ').map(function (w, i, all) {
+            var e = document.createElement('span'); e.className = 'w' + (reduce ? ' on' : ''); e.textContent = w;
+            span.appendChild(e); if (i < all.length - 1) span.appendChild(document.createTextNode(' '));
+            return e;
+          });
+          say.classList.add('show');
+          if (reduce) return;
+          st.state = 'speaking';
+          ws.forEach(function (e, i) { typing.push(setTimeout(function () { e.classList.add('on'); }, 120 + i * 110)); });
+          typing.push(setTimeout(function () { if (st.state === 'speaking') st.state = 'idle'; }, 300 + ws.length * 110));
+        }
+
         function frame(now) {
-          if (!visible || document.hidden) { running = false; return; }
+          if (document.hidden) { running = false; return; }
           var dt = Math.min(0.05, (now - last) / 1000); last = now;
-          var tgt = ORB_STATES[state], k = 1 - Math.exp(-dt * 3.5);
-          for (var i = 0; i < 3; i++) { var tc = rgb(tgt.colors[i]); for (var j = 0; j < 3; j++) cur.c[i][j] += (tc[j] - cur.c[i][j]) * k; }
-          cur.speed += (tgt.speed - cur.speed) * k; cur.swirl += (tgt.swirl - cur.swirl) * k;
-          cur.glow += (tgt.glow - cur.glow) * k; cur.scale += (tgt.scale - cur.scale) * k;
-          var t = now / 1000, target = 0;
-          if (state === 'speaking') target = 0.35 + 0.3 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.1));
-          else if (state === 'listening') target = 0.15 + 0.22 * Math.abs(Math.sin(t * 5.1 + Math.sin(t * 1.7)));
-          level += (target - level) * (1 - Math.exp(-dt * (target > level ? 14 : 6)));
+          var tg = target();
+          if (!pos) pos = { x: tg.x, y: tg.y, size: tg.size };
+          // Follow with a little lag, like something flying after you.
+          var k = reduce ? 1 : 1 - Math.exp(-dt * 7);
+          var px = pos.x, py = pos.y;
+          pos.x += (tg.x - pos.x) * k; pos.y += (tg.y - pos.y) * k; pos.size += (tg.size - pos.size) * k;
+          var speed = Math.hypot(pos.x - px, pos.y - py) / Math.max(dt, 0.001);
+
+          // Which stop are we resting at (if any)?
+          var rest = tg.t < 0.03 ? tg.a.st : tg.t > 0.97 ? tg.b.st : null;
+          if (rest !== settled) { settled = rest; narrate(rest); }
+
+          // Gradient blends between the two stops; motion follows the resting stop's state.
+          var tc = [0, 1, 2].map(function (i) { return [0, 1, 2].map(function (j) { return lerp(tg.a.st.colors[i][j], tg.b.st.colors[i][j], tg.t); }); });
+          var state = rest ? rest.state : 'idle';
+          var dyn = DYN[state], kc = 1 - Math.exp(-dt * 4);
+          for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) cur.c[i][j] += (tc[i][j] - cur.c[i][j]) * kc;
+          var boost = reduce ? 0 : Math.min(1, speed / 1400); // churns harder while flying
+          cur.speed += (dyn.speed + boost * 0.4 - cur.speed) * kc;
+          cur.swirl += (dyn.swirl + boost * 0.6 - cur.swirl) * kc;
+          cur.glow += (dyn.glow + boost * 0.2 - cur.glow) * kc;
+          cur.scale += (dyn.scale - cur.scale) * kc;
+
+          var tt = now / 1000, lv = 0;
+          if (state === 'speaking') lv = 0.35 + 0.3 * Math.abs(Math.sin(tt * 7.3) * Math.sin(tt * 2.1));
+          else if (state === 'listening') lv = 0.15 + 0.22 * Math.abs(Math.sin(tt * 5.1 + Math.sin(tt * 1.7)));
+          level += (lv - level) * (1 - Math.exp(-dt * (lv > level ? 14 : 6)));
           phase += dt * (cur.speed + level * 0.6) * (reduce ? 0.25 : 1);
-          resize();
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          gl.uniform2f(U.uRes, canvas.width, canvas.height);
-          gl.uniform1f(U.uPhase, phase); gl.uniform1f(U.uSwirl, cur.swirl); gl.uniform1f(U.uLevel, level);
-          gl.uniform1f(U.uGlow, cur.glow); gl.uniform1f(U.uScale, cur.scale);
-          gl.uniform3fv(U.uC1, cur.c[0]); gl.uniform3fv(U.uC2, cur.c[1]); gl.uniform3fv(U.uC3, cur.c[2]);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+          // Place the orb and its speech bubble.
+          var sc = pos.size / SIZE;
+          orbEl.style.transform = 'translate3d(' + (pos.x - SIZE / 2).toFixed(1) + 'px,' + (pos.y - SIZE / 2).toFixed(1) + 'px,0) scale(' + sc.toFixed(4) + ')';
+          if (say.classList.contains('show')) {
+            var radius = pos.size * 0.36, bw = say.offsetWidth, bh = say.offsetHeight;
+            var left = pos.x - radius - 14 - bw, top = pos.y - bh / 2;
+            // No room beside the orb (phones): sit above it, in the gap before the heading.
+            if (left < 12 || window.innerWidth < 760) { left =Math.max(12, Math.min(window.innerWidth - bw - 12, pos.x - bw + radius)); top = pos.y - radius - 10 - bh; }
+            say.style.transform = 'translate3d(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
+          }
+
+          if (prog) {
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.uniform2f(U.uRes, canvas.width, canvas.height);
+            gl.uniform1f(U.uPhase, phase); gl.uniform1f(U.uSwirl, cur.swirl); gl.uniform1f(U.uLevel, level);
+            gl.uniform1f(U.uGlow, cur.glow); gl.uniform1f(U.uScale, cur.scale);
+            gl.uniform3fv(U.uC1, cur.c[0]); gl.uniform3fv(U.uC2, cur.c[1]); gl.uniform3fv(U.uC3, cur.c[2]);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
           requestAnimationFrame(frame);
         }
         function start() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-        // Only animate while on screen and the tab is visible.
-        if ('IntersectionObserver' in window) {
-          new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) start(); }).observe(wrap);
-        }
         document.addEventListener('visibilitychange', function () { if (!document.hidden) start(); });
         start();
-        return { set: function (next) { if (ORB_STATES[next]) state = next; } };
-      }
-      var heroOrb = createOrb($('hero-orb'));
-      var miniOrb = createOrb($('mini-orb'));
+
+        // The hero captions and the desktop demo set the orb's mood at their stops.
+        return { state: function (name, next) { if (byName[name] && DYN[next]) byName[name].state = next; } };
+      })();
+      var heroOrb = { set: function (s) { tour.state('hero', s); } };
+      var miniOrb = { set: function (s) { tour.state('desktop', s); } };
 
       /* ---------- Nav ---------- */
       var nav = $('nav');
