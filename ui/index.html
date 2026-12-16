@@ -68,7 +68,7 @@
               <span class="seg-title">Local</span><span class="seg-desc">Private · Ollama</span>
             </button>
             <button type="button" role="radio" data-provider="cloud" aria-checked="false">
-              <span class="seg-title">Cloud</span><span class="seg-desc">OpenAI · API key</span>
+              <span class="seg-title">Cloud</span><span class="seg-desc">Your API key</span>
             </button>
           </div>
         </section>
@@ -98,29 +98,29 @@
               <select class="select" id="vision-model"></select>
             </div>
           </div>
-          <p class="hint">Shows the models installed in Ollama. Install more with <code>ollama pull &lt;model&gt;</code>, then press Check. Byte suggests granite4.2:3b for conversation and minicpm-v4.6 for vision.</p>
-        </section>
-
-        <section class="group" aria-labelledby="g-conn">
-          <h2 id="g-conn">Ollama</h2>
-          <div class="card card-pad">
-            <input id="ollama-url" type="hidden" />
-            <div class="input-row conn-row">
-              <p class="conn-status" id="conn-status" data-state="unknown" role="status" aria-live="polite">
-                <span class="status-dot" aria-hidden="true"></span><span id="conn-message">Not checked yet</span>
-              </p>
-              <button class="btn btn-sm" id="check-connection" type="button">Check</button>
-            </div>
-          </div>
+          <input id="ollama-url" type="hidden" />
+          <p class="conn-status local-problem" id="conn-status" data-state="unknown" role="status" aria-live="polite" hidden>
+            <span class="status-dot" aria-hidden="true"></span><span id="conn-message"></span>
+          </p>
+          <p class="hint">Shows the models installed in Ollama. Install more with <code>ollama pull &lt;model&gt;</code>; they appear here the next time you open Settings. Byte suggests granite4.2:3b for conversation and minicpm-v4.6 for vision.</p>
         </section>
         </div>
 
         <div id="cloud-settings" hidden>
         <section class="group" aria-labelledby="g-cloud">
-          <h2 id="g-cloud">OpenAI</h2>
+          <h2 id="g-cloud">Cloud model</h2>
           <div class="card card-pad stack">
             <label class="field">
-              <span class="row-label">API key</span>
+              <span class="row-label">Provider</span>
+              <select class="select select-wide" id="cloud-provider">
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Claude (Anthropic)</option>
+                <option value="gemini">Gemini (Google AI Studio)</option>
+                <option value="openrouter">OpenRouter</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="row-label" id="api-key-label">API key</span>
               <span class="input-row">
                 <input id="cloud-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-…" />
                 <button class="btn btn-sm" id="remove-api-key" type="button" hidden>Remove</button>
@@ -129,14 +129,9 @@
             </label>
             <label class="field">
               <span class="row-label">Model</span>
-              <input class="text-input" id="cloud-model" type="text" list="cloud-model-options" autocomplete="off" spellcheck="false" placeholder="gpt-4.1-mini" />
-              <datalist id="cloud-model-options">
-                <option value="gpt-4.1-mini"></option>
-                <option value="gpt-4.1"></option>
-                <option value="gpt-4o-mini"></option>
-                <option value="gpt-4o"></option>
-              </datalist>
-              <span class="row-desc">One OpenAI model handles conversation, tools and screen analysis.</span>
+              <input class="text-input" id="cloud-model" type="text" list="cloud-model-options" autocomplete="off" spellcheck="false" />
+              <datalist id="cloud-model-options"></datalist>
+              <span class="row-desc" id="cloud-model-note">One model handles conversation, tools and screen analysis.</span>
             </label>
             <div class="input-row">
               <p class="conn-status grow" id="cloud-status" data-state="unknown" role="status" aria-live="polite">
@@ -145,7 +140,7 @@
               <button class="btn btn-sm" id="check-cloud" type="button">Check</button>
             </div>
           </div>
-          <p class="hint">Only OpenAI is supported for now. Your messages, and screenshots when you ask Byte to look at your screen, are sent to OpenAI. Speech recognition and the voice still run on this device.</p>
+          <p class="hint" id="cloud-hint">Your messages, and screenshots when you ask Byte to look at your screen, are sent to OpenAI. Speech recognition and the voice still run on this device.</p>
         </section>
         </div>
 

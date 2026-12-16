@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
+use crate::ai::providers::CloudProvider;
 use crate::config::paths::BytePaths;
 
 /// Default local model for conversation and tool calling.
@@ -7,15 +9,11 @@ pub const DEFAULT_TEXT_MODEL: &str = "granite4.2:3b";
 /// Default local model for screen understanding.
 pub const DEFAULT_VISION_MODEL: &str = "minicpm-v4.6:latest";
 pub const DEFAULT_OLLAMA_URL: &str = "http://localhost:11434/v1/chat/completions";
-/// Cloud mode currently supports OpenAI only.
-pub const OPENAI_CHAT_URL: &str = "https://api.openai.com/v1/chat/completions";
-/// Default cloud model: handles conversation, tool calling, and images.
-pub const DEFAULT_CLOUD_MODEL: &str = "gpt-4.1-mini";
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct LlmConfig {
-    /// "ollama" (local) or "cloud" (OpenAI).
+    /// "ollama" (local) or "cloud".
     pub provider: String,
     pub ollama_url: String,
     /// Local model for conversation and tool calling.
@@ -24,8 +22,13 @@ pub struct LlmConfig {
     pub vision_model: String,
     /// Use `ollama_model` for vision too (for models that handle images).
     pub use_same_model: bool,
-    /// OpenAI model used for text, tools, and vision.
-    pub cloud_model: String,
+    /// Which cloud provider is used in cloud mode (see `CloudProvider::id`).
+    pub cloud_provider: String,
+    /// Chosen model per cloud provider id; one model handles text, tools and vision.
+    pub cloud_models: BTreeMap<String, String>,
+    /// Model from older configs (OpenAI only); moved into `cloud_models` on load.
+    #[serde(rename = "cloud_model", skip_serializing)]
+    legacy_cloud_model: String,
     pub setup_complete: bool,
     pub reasoning_effort: String,
     pub temperature: f32,
@@ -40,7 +43,9 @@ impl Default for LlmConfig {
             ollama_model: DEFAULT_TEXT_MODEL.to_string(),
             vision_model: DEFAULT_VISION_MODEL.to_string(),
             use_same_model: false,
-            cloud_model: DEFAULT_CLOUD_MODEL.to_string(),
+            cloud_provider: CloudProvider::OpenAi.id().to_string(),
+            cloud_models: CloudProvider::ALL.iter().map(|p| (p.id().to_string(), p.default_model().to_string())).collect(),
+            legacy_cloud_model: String::new(),
             setup_complete: false,
             reasoning_effort: "low".to_string(),
             temperature: 0.2,
@@ -52,6 +57,21 @@ impl Default for LlmConfig {
 impl LlmConfig {
     pub fn is_cloud(&self) -> bool {
         self.provider == "cloud"
+    }
+
+    /// The selected cloud provider (valid after `repair`).
+    pub fn cloud_provider(&self) -> CloudProvider {
+        CloudProvider::from_id(&self.cloud_provider).unwrap_or(CloudProvider::OpenAi)
+    }
+
+    /// The model chosen for a cloud provider.
+    pub fn cloud_model_for(&self, provider: CloudProvider) -> &str {
+        self.cloud_models.get(provider.id()).map(String::as_str).unwrap_or(provider.default_model())
+    }
+
+    /// The model used in cloud mode.
+    pub fn cloud_model(&self) -> &str {
+        self.cloud_model_for(self.cloud_provider())
     }
 
     /// Local model used when Byte looks at the screen.
@@ -71,15 +91,28 @@ impl LlmConfig {
         let url_ok = !self.ollama_url.trim().is_empty();
         let text_ok = !self.ollama_model.trim().is_empty();
         let vision_ok = !self.vision_model.trim().is_empty();
-        let cloud_ok = !self.cloud_model.trim().is_empty();
+        let cloud_provider_ok = CloudProvider::from_id(&self.cloud_provider).is_some();
         let changes = [
             fill(&mut self.provider, provider_ok, "ollama"),
             fill(&mut self.ollama_url, url_ok, DEFAULT_OLLAMA_URL),
             fill(&mut self.ollama_model, text_ok, DEFAULT_TEXT_MODEL),
             fill(&mut self.vision_model, vision_ok, DEFAULT_VISION_MODEL),
-            fill(&mut self.cloud_model, cloud_ok, DEFAULT_CLOUD_MODEL),
+            fill(&mut self.cloud_provider, cloud_provider_ok, CloudProvider::OpenAi.id()),
         ];
-        changes.contains(&true)
+        let mut changed = changes.contains(&true);
+        let legacy = std::mem::take(&mut self.legacy_cloud_model);
+        if !legacy.trim().is_empty() {
+            self.cloud_models.insert(CloudProvider::OpenAi.id().to_string(), legacy.trim().to_string());
+            changed = true;
+        }
+        for p in CloudProvider::ALL {
+            let model = self.cloud_models.entry(p.id().to_string()).or_default();
+            if model.trim().is_empty() {
+                *model = p.default_model().to_string();
+                changed = true;
+            }
+        }
+        changed
     }
 }
 

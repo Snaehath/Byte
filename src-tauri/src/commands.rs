@@ -3,7 +3,7 @@ use tauri::{State, Emitter, Manager};
 use serde::{Deserialize, Serialize};
 use crate::AppState;
 use crate::audio::{self, SpeechService};
-use crate::ai::{ChatMessage, LlmResult, ModelManager};
+use crate::ai::{ChatMessage, CloudProvider, LlmResult, ModelManager};
 use crate::tools;
 use crate::prompts;
 use crate::core::{
@@ -31,8 +31,12 @@ pub struct ModelSettings {
     pub text_model: String,
     pub vision_model: String,
     pub use_same_model: bool,
-    pub cloud_model: String,
-    pub api_key_configured: bool,
+    /// Selected cloud provider id (see `CloudProvider::id`).
+    pub cloud_provider: String,
+    /// Chosen model for each cloud provider id.
+    pub cloud_models: std::collections::BTreeMap<String, String>,
+    /// Provider ids that have an API key saved.
+    pub configured_keys: Vec<String>,
     pub setup_complete: bool,
 }
 
@@ -45,6 +49,7 @@ pub struct ModelSettingsInput {
     pub text_model: String,
     pub vision_model: String,
     pub use_same_model: bool,
+    pub cloud_provider: String,
     pub cloud_model: String,
 }
 
@@ -166,14 +171,20 @@ pub fn set_conversation_window_size(
 #[tauri::command]
 pub fn get_model_settings() -> Result<ModelSettings, String> {
     let config = crate::config::AppConfig::load();
+    let cloud_provider = config.llm.cloud_provider().id().to_string();
     Ok(ModelSettings {
         provider: config.llm.provider,
         ollama_url: config.llm.ollama_url,
         text_model: config.llm.ollama_model,
         vision_model: config.llm.vision_model,
         use_same_model: config.llm.use_same_model,
-        cloud_model: config.llm.cloud_model,
-        api_key_configured: crate::ai::credentials::saved_cloud_api_key().is_some(),
+        cloud_provider,
+        cloud_models: config.llm.cloud_models,
+        configured_keys: CloudProvider::ALL
+            .into_iter()
+            .filter(|p| crate::ai::credentials::saved_api_key(*p).is_some())
+            .map(|p| p.id().to_string())
+            .collect(),
         setup_complete: config.llm.setup_complete,
     })
 }
@@ -224,25 +235,28 @@ pub fn save_model_settings(settings: ModelSettingsInput, api_key: String) -> Res
     }
     config.llm.use_same_model = settings.use_same_model;
 
+    let cloud_provider = CloudProvider::from_id(&settings.cloud_provider)
+        .ok_or_else(|| "Choose a cloud provider.".to_string())?;
     let cloud_model = settings.cloud_model.trim();
     let api_key = api_key.trim();
     if provider == "cloud" {
         if !valid_model_name(cloud_model) {
-            return Err("Enter a valid OpenAI model name, such as gpt-4.1-mini.".to_string());
+            return Err(format!("Enter a valid {} model name, such as {}.", cloud_provider.label(), cloud_provider.default_model()));
         }
-        if api_key.is_empty() && crate::ai::credentials::saved_cloud_api_key().is_none() {
-            return Err("Paste your OpenAI API key to use cloud models.".to_string());
+        if api_key.is_empty() && crate::ai::credentials::saved_api_key(cloud_provider).is_none() {
+            return Err(format!("Paste your {} API key to use cloud models.", cloud_provider.label()));
         }
     }
     if api_key.len() > 2048 || api_key.chars().any(char::is_whitespace) {
         return Err("That API key doesn't look right.".to_string());
     }
     if !api_key.is_empty() {
-        crate::ai::credentials::store_cloud_api_key(api_key)?;
+        crate::ai::credentials::store_api_key(cloud_provider, api_key)?;
     }
     if valid_model_name(cloud_model) {
-        config.llm.cloud_model = cloud_model.to_string();
+        config.llm.cloud_models.insert(cloud_provider.id().to_string(), cloud_model.to_string());
     }
+    config.llm.cloud_provider = cloud_provider.id().to_string();
 
     config.llm.provider = provider.to_string();
     config.llm.setup_complete = true;
@@ -250,11 +264,13 @@ pub fn save_model_settings(settings: ModelSettingsInput, api_key: String) -> Res
     get_model_settings()
 }
 
+/// Delete a provider's saved key. If it was the active cloud provider, switch back to local models.
 #[tauri::command]
-pub fn remove_cloud_api_key() -> Result<ModelSettings, String> {
-    crate::ai::credentials::delete_cloud_api_key();
+pub fn remove_cloud_api_key(cloud_provider: String) -> Result<ModelSettings, String> {
+    let provider = CloudProvider::from_id(&cloud_provider).ok_or_else(|| "Unknown cloud provider.".to_string())?;
+    crate::ai::credentials::delete_api_key(provider);
     let mut config = crate::config::AppConfig::load();
-    if config.llm.is_cloud() {
+    if config.llm.is_cloud() && config.llm.cloud_provider() == provider {
         config.llm.provider = "ollama".to_string();
         config.save()?;
     }
@@ -265,40 +281,77 @@ fn cloud_status(ok: bool, message: impl Into<String>) -> CloudStatus {
     CloudStatus { ok, message: message.into() }
 }
 
-/// Verify the OpenAI key and model by fetching the model's details.
+/// Verify a provider's API key and model without spending tokens: each check
+/// reads the model's details (OpenRouter: the key's details and the model list).
 /// Uses the typed key if given, otherwise the saved one.
 #[tauri::command]
 pub async fn check_cloud_connection(
     state: State<'_, AppState>,
+    cloud_provider: String,
     cloud_model: String,
     api_key: String,
 ) -> Result<CloudStatus, String> {
+    let Some(provider) = CloudProvider::from_id(&cloud_provider) else {
+        return Ok(cloud_status(false, "Choose a cloud provider."));
+    };
     let model = cloud_model.trim();
     if !valid_model_name(model) {
         return Ok(cloud_status(false, "Enter a valid model name."));
     }
     let typed = api_key.trim().to_string();
-    let key = if typed.is_empty() { crate::ai::credentials::saved_cloud_api_key() } else { Some(typed) };
+    let key = if typed.is_empty() { crate::ai::credentials::saved_api_key(provider) } else { Some(typed) };
     let Some(key) = key else {
-        return Ok(cloud_status(false, "Paste your API key first."));
+        return Ok(cloud_status(false, format!("Paste your {} API key first.", provider.label())));
     };
-    let base = crate::config::OPENAI_CHAT_URL.trim_end_matches("/chat/completions");
-    let res = state.http_client
-        .get(format!("{base}/models/{model}"))
-        .bearer_auth(key)
-        .timeout(std::time::Duration::from_secs(10))
-        .send()
-        .await;
-    let Ok(res) = res else {
-        return Ok(cloud_status(false, "Couldn't reach OpenAI. Check your internet connection."));
+
+    let client = &state.http_client;
+    let get = |url: String| provider.authorize(client.get(url), &key).timeout(std::time::Duration::from_secs(10)).send();
+    let unreachable = || cloud_status(false, format!("Couldn't reach {}. Check your internet connection.", provider.label()));
+    let ready = cloud_status(true, format!("Connected. {model} will handle text, tools and vision."));
+
+    let model_url = match provider {
+        CloudProvider::OpenAi => format!("https://api.openai.com/v1/models/{model}"),
+        CloudProvider::Anthropic => format!("https://api.anthropic.com/v1/models/{model}"),
+        CloudProvider::Gemini => format!("https://generativelanguage.googleapis.com/v1beta/openai/models/{model}"),
+        CloudProvider::OpenRouter => {
+            let Ok(res) = get("https://openrouter.ai/api/v1/key".to_string()).await else {
+                return Ok(unreachable());
+            };
+            if !res.status().is_success() {
+                return Ok(key_error(provider, res.status().as_u16(), model));
+            }
+            let Ok(res) = get("https://openrouter.ai/api/v1/models?output_modalities=all".to_string()).await else {
+                return Ok(unreachable());
+            };
+            let list: serde_json::Value = res.json().await.unwrap_or_default();
+            let entry = list["data"].as_array().and_then(|models| models.iter().find(|m| m["id"] == model));
+            return Ok(match entry {
+                None => cloud_status(false, format!("OpenRouter has no model called {model}. Use the id from openrouter.ai/models, such as openai/gpt-4.1-mini.")),
+                Some(m) if !m["architecture"]["input_modalities"].as_array().is_some_and(|i| i.iter().any(|v| v == "image")) => {
+                    cloud_status(true, format!("Connected. {model} can talk and use tools, but can't look at your screen."))
+                }
+                Some(_) => ready,
+            });
+        }
     };
-    Ok(match res.status().as_u16() {
-        200..=299 => cloud_status(true, format!("Connected. {model} will handle text, tools and vision.")),
+    let Ok(res) = get(model_url).await else {
+        return Ok(unreachable());
+    };
+    let status = res.status().as_u16();
+    Ok(if (200..300).contains(&status) { ready } else { key_error(provider, status, model) })
+}
+
+fn key_error(provider: CloudProvider, status: u16, model: &str) -> CloudStatus {
+    let name = provider.label();
+    match status {
+        // Gemini reports a bad key as 400 INVALID_ARGUMENT.
+        400 if provider == CloudProvider::Gemini => cloud_status(false, "The API key was rejected."),
         401 | 403 => cloud_status(false, "The API key was rejected."),
-        404 => cloud_status(false, format!("{model} isn't available on this account.")),
+        402 => cloud_status(false, format!("Your {name} account is out of credit.")),
+        404 => cloud_status(false, format!("{model} isn't available on this {name} account.")),
         429 => cloud_status(false, "Rate limited or out of credit."),
-        code => cloud_status(false, format!("OpenAI returned an error ({code}).")),
-    })
+        code => cloud_status(false, format!("{name} returned an error ({code}).")),
+    }
 }
 
 /// Accept either the Ollama root or the OpenAI-compatible chat URL and store the chat URL.

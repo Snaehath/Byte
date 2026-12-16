@@ -37,7 +37,16 @@ For desktop actions, pick a conversation model that supports tool calling.
 
 ### Cloud (optional)
 
-Switch **Models** to **Cloud** and paste an OpenAI API key. OpenAI is the only cloud provider supported for now. One model (default `gpt-4.1-mini`) handles conversation, tool calling, and screen analysis. The key is stored in Windows Credential Manager, never in the config file. In cloud mode your messages, and screenshots when you ask Byte to look at your screen, are sent to OpenAI; speech recognition and the voice still run locally.
+Switch **Models** to **Cloud**, pick a provider and paste its API key:
+
+| Provider | Default model | Get a key |
+|---|---|---|
+| OpenAI | `gpt-4.1-mini` | platform.openai.com/api-keys |
+| Claude (Anthropic) | `claude-opus-5-5` | platform.claude.com |
+| Gemini (Google AI Studio) | `gemini-4-hydrogen` | aistudio.google.com/apikey |
+| OpenRouter | `openai/gpt-4.1-mini` (any model id from openrouter.ai/models) | openrouter.ai/keys |
+
+One model handles conversation, tool calling, and screen analysis. Each provider's key is stored separately in Windows Credential Manager, never in the config file. In cloud mode your messages, and screenshots when you ask Byte to look at your screen, are sent to the provider you chose; speech recognition and the voice still run locally.
 
 ### Speech
 
@@ -64,7 +73,7 @@ Byte lives in the system tray. Left-click the tray icon to show the orb; right-c
 
 - Windows 10 or 11
 - Rust toolchain
-- Ollama with at least one model installed, or an OpenAI API key
+- Ollama with at least one model installed, or an API key for OpenAI, Claude, Gemini or OpenRouter
 - Whisper and Piper with their model files (the supported speech engines)
 
 ## Run

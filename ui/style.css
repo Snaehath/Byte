@@ -707,6 +707,8 @@ body.settings-open .status-pill {
   margin-top: 10px;
 }
 
+
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -736,13 +738,8 @@ body.settings-open .status-pill {
   margin: 0;
 }
 
-.conn-row {
-  align-items: center;
-}
-
-.conn-row .conn-status {
-  flex: 1;
-  min-width: 0;
+.local-problem {
+  margin: 10px 2px 0;
 }
 
 .grow {
@@ -768,6 +765,13 @@ body.settings-open .status-pill {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
+}
+
+/* Full-width picker for names rather than model ids. */
+.select.select-wide {
+  width: 100%;
+  font-family: inherit;
+  font-size: 12px;
 }
 
 .select:focus {

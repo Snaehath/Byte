@@ -71,10 +71,12 @@ fn status_code(raw: &str) -> Option<u16> {
 fn cloud_error_reason(raw: &str) -> &'static str {
     if raw.contains("API key") && raw.contains("settings") {
         "Add your API key in Byte's settings to use the cloud model."
-    } else if raw.contains("401") {
+    } else if raw.contains("401") || raw.contains("403") || raw.contains("valid API key") || raw.contains("API_KEY_INVALID") {
         "Your API key was rejected. Please check it in Byte's settings."
-    } else if raw.contains("429") {
+    } else if raw.contains("429") || raw.contains("402") {
         "The cloud API is rate limiting requests or your account is out of credit."
+    } else if raw.contains("529") || raw.contains("503") || raw.contains("overloaded") {
+        "The cloud service is busy right now. Please try again in a moment."
     } else if raw.contains("404") || raw.contains("model_not_found") {
         "That cloud model isn't available on your account. Choose another one in settings."
     } else if raw.contains("request failed") {

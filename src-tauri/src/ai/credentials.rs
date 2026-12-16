@@ -1,4 +1,4 @@
-const CLOUD_API_KEY_TARGET: &str = "Byte:CloudModelApiKey";
+use crate::ai::providers::CloudProvider;
 
 #[cfg(windows)]
 mod windows_vault {
@@ -57,7 +57,7 @@ mod windows_vault {
 
         let result = unsafe { CredWriteW(&credential, 0) };
         if result == 0 {
-            Err(format!("Windows Credential Manager could not save the cloud API key (error {}).", std::io::Error::last_os_error()))
+            Err(format!("Windows Credential Manager could not save the API key (error {}).", std::io::Error::last_os_error()))
         } else {
             Ok(())
         }
@@ -92,26 +92,28 @@ mod windows_vault {
     }
 }
 
-pub fn store_cloud_api_key(secret: &str) -> Result<(), String> {
+pub fn store_api_key(provider: CloudProvider, secret: &str) -> Result<(), String> {
     #[cfg(windows)]
-    { windows_vault::store(CLOUD_API_KEY_TARGET, secret) }
+    { windows_vault::store(provider.credential_target(), secret) }
     #[cfg(not(windows))]
-    { let _ = secret; Err("Cloud API key storage is currently supported on Windows only.".to_string()) }
+    { let _ = (provider, secret); Err("Cloud API key storage is currently supported on Windows only.".to_string()) }
 }
 
-pub fn cloud_api_key() -> Result<Option<String>, String> {
+fn read_api_key(provider: CloudProvider) -> Result<Option<String>, String> {
     #[cfg(windows)]
-    { windows_vault::read(CLOUD_API_KEY_TARGET) }
+    { windows_vault::read(provider.credential_target()) }
     #[cfg(not(windows))]
-    { Ok(None) }
+    { let _ = provider; Ok(None) }
 }
 
-pub fn delete_cloud_api_key() {
+pub fn delete_api_key(provider: CloudProvider) {
     #[cfg(windows)]
-    windows_vault::delete(CLOUD_API_KEY_TARGET);
+    windows_vault::delete(provider.credential_target());
+    #[cfg(not(windows))]
+    let _ = provider;
 }
 
-/// The saved key, if one is stored and non-empty.
-pub fn saved_cloud_api_key() -> Option<String> {
-    cloud_api_key().ok().flatten().map(|k| k.trim().to_string()).filter(|k| !k.is_empty())
+/// The provider's saved key, if one is stored and non-empty.
+pub fn saved_api_key(provider: CloudProvider) -> Option<String> {
+    read_api_key(provider).ok().flatten().map(|k| k.trim().to_string()).filter(|k| !k.is_empty())
 }

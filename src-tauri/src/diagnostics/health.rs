@@ -68,11 +68,12 @@ impl HealthChecker {
         // 4. Model provider
         let config = AppConfig::load();
         let (provider_ok, provider_details) = if config.llm.is_cloud() {
-            let has_key = crate::ai::credentials::saved_cloud_api_key().is_some();
+            let provider = config.llm.cloud_provider();
+            let has_key = crate::ai::credentials::saved_api_key(provider).is_some();
             let details = if has_key {
-                format!("OpenAI model {}", config.llm.cloud_model)
+                format!("{} model {}", provider.label(), config.llm.cloud_model())
             } else {
-                "Cloud mode is selected but no API key is saved.".to_string()
+                format!("Cloud mode uses {} but no API key is saved.", provider.label())
             };
             (has_key, details)
         } else {

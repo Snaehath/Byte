@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Byte — Talk to your PC. It talks back.</title>
-  <meta name="description" content="Byte is a voice assistant that lives on your Windows desktop. Say “Hey Byte” to open apps, play music, set timers, control windows and ask about your screen. Runs on any Ollama model, or your own OpenAI key." />
+  <meta name="description" content="Byte is a voice assistant that lives on your Windows desktop. Say “Hey Byte” to open apps, play music, set timers, control windows and ask about your screen. Runs on any Ollama model, or your own OpenAI, Claude, Gemini or OpenRouter key." />
   <meta name="theme-color" content="#05060a" />
   <meta name="color-scheme" content="dark" />
   <link rel="canonical" href="https://snaehath.github.io/Byte/" />
@@ -33,7 +33,7 @@
     "name": "Byte",
     "operatingSystem": "Windows 10, Windows 11",
     "applicationCategory": "UtilitiesApplication",
-    "description": "A voice assistant for the Windows desktop that runs on any Ollama model or your own OpenAI API key.",
+    "description": "A voice assistant for the Windows desktop that runs on any Ollama model or your own OpenAI, Claude, Gemini or OpenRouter API key.",
     "url": "https://snaehath.github.io/Byte/",
     "downloadUrl": "https://github.com/Snaehath/Byte/releases/latest/download/byte_0.1.0_x64_en-US.msi",
     "image": "https://raw.githubusercontent.com/Snaehath/Byte/main/src-tauri/icons/icon.png",
@@ -445,7 +445,7 @@
         <a class="btn btn-main" href="https://github.com/Snaehath/Byte/releases/latest/download/byte_0.1.0_x64_en-US.msi" download><svg aria-hidden="true"><use href="#i-win"/></svg>Download .msi for Windows</a>
         <a class="btn btn-ghost" href="#desktop">See it work</a>
       </div>
-      <p class="note mono rv">Free · Runs on your PC · Any Ollama model or your OpenAI key</p>
+      <p class="note mono rv">Free · Runs on your PC · Any Ollama model or your own cloud key</p>
 
       <div class="captions rv" aria-label="Example conversation">
         <span class="who" id="cap-who">You</span>
@@ -510,7 +510,7 @@
         </div>
         <ol class="pipe rv">
           <li><div class="dot">01</div><h3>Hear</h3><p>Records until you stop talking and turns it into text.</p><span class="tech">Whisper · on your PC</span></li>
-          <li><div class="dot">02</div><h3>Think</h3><p>Understands the request and picks the right tool.</p><span class="tech">Ollama · or OpenAI</span></li>
+          <li><div class="dot">02</div><h3>Think</h3><p>Understands the request and picks the right tool.</p><span class="tech">Ollama · or a cloud API</span></li>
           <li><div class="dot">03</div><h3>Act</h3><p>Does it natively on Windows — and asks first before looking at your screen.</p><span class="tech">Rust · Win32</span></li>
           <li><div class="dot">04</div><h3>Speak</h3><p>Answers in a natural voice and listens again if it asked you something.</p><span class="tech">Piper · on your PC</span></li>
         </ol>
@@ -519,10 +519,10 @@
 
     <section class="block" id="models" aria-labelledby="models-title">
       <div class="wrap has-stop">
-        <div class="stop stop-side" data-stop="models" data-variant="ember" data-say="I can think on your PC, or with your OpenAI key. You pick." aria-hidden="true"></div>
+        <div class="stop stop-side" data-stop="models" data-variant="ember" data-say="I can think on your PC, or with your own cloud key. You pick." aria-hidden="true"></div>
         <div class="head rv">
           <span class="tag">Models</span>
-          <h2 id="models-title">Your PC or OpenAI. <span class="dim">Your call.</span></h2>
+          <h2 id="models-title">Your PC or the cloud. <span class="dim">Your call.</span></h2>
           <p>Switch any time in Settings. Hearing and speaking always stay on your PC.</p>
         </div>
         <div class="modes">
@@ -538,12 +538,12 @@
           </article>
           <article class="mode cloud rv">
             <div class="label mono"><span>Cloud</span><b>Optional</b></div>
-            <h3>With OpenAI</h3>
+            <h3>With a cloud key</h3>
             <p>Paste your API key for quicker answers on any laptop.</p>
             <dl>
-              <dt>Models</dt><dd>Any OpenAI model, e.g. <code>gpt-4.1-mini</code>. One model handles text, tools and vision.</dd>
+              <dt>Models</dt><dd>OpenAI, Claude, Gemini or any model on OpenRouter. One model handles text, tools and vision.</dd>
               <dt>Your key</dt><dd>Kept in Windows Credential Manager</dd>
-              <dt>Cost</dt><dd>Billed to your OpenAI account</dd>
+              <dt>Cost</dt><dd>Billed to your own provider account</dd>
             </dl>
           </article>
         </div>
@@ -568,7 +568,7 @@
         <div class="steps">
           <article class="step rv">
             <h3>Pick a brain</h3>
-            <p>Install <a href="https://ollama.com/download" rel="noopener">Ollama</a> and pull any model — these are Byte's suggestions. Or skip this and use an OpenAI key.</p>
+            <p>Install <a href="https://ollama.com/download" rel="noopener">Ollama</a> and pull any model — these are Byte's suggestions. Or skip this and use an OpenAI, Claude, Gemini or OpenRouter key.</p>
             <div class="code"><pre><code><span class="p">&gt; </span>ollama pull granite4.2:3b
 <span class="p">&gt; </span>ollama pull minicpm-v4.6:latest</code></pre><button class="copy" type="button" aria-label="Copy commands"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>
           </article>
@@ -605,10 +605,10 @@ en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-
           <h2 id="faq-title">Good questions.</h2>
         </div>
         <div class="faq rv">
-          <details><summary>Is Byte free?</summary><p>Yes. Byte is free, and local mode costs nothing to run. In cloud mode, OpenAI bills your own account for the requests you make.</p></details>
+          <details><summary>Is Byte free?</summary><p>Yes. Byte is free, and local mode costs nothing to run. In cloud mode, the provider you pick bills your own account for the requests you make.</p></details>
           <details><summary>Does it work offline?</summary><p>Yes, in local mode. Hearing, thinking and speaking all happen on your PC. Only web search, YouTube and cloud mode need a connection.</p></details>
           <details><summary>Do I need a powerful GPU?</summary><p>No. Small Ollama models run on most modern laptops; a GPU just makes them faster. On machines with little video memory, cloud mode is the quickest option.</p></details>
-          <details><summary>What does cloud mode send to OpenAI?</summary><p>The text of your request, plus a screenshot only when you ask Byte to look at your screen and say yes. Your voice recording never leaves your PC — it's transcribed locally first.</p></details>
+          <details><summary>What does cloud mode send to the provider?</summary><p>The text of your request, plus a screenshot only when you ask Byte to look at your screen and say yes. Your voice recording never leaves your PC — it's transcribed locally first.</p></details>
           <details><summary>Can I turn off “Hey Byte”?</summary><p>Yes — in Settings or from the tray menu. You can still click the orb or press Ctrl + B.</p></details>
           <details><summary>Something broke. Where do I report it?</summary><p>Open an issue on <a href="https://github.com/Snaehath/Byte/issues" rel="noopener">GitHub</a> and attach Byte's log from the tray menu → “Open log folder”.</p></details>
         </div>

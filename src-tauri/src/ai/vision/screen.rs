@@ -79,24 +79,6 @@ impl VisionService {
             .await
             .map_err(|e| format!("Screen capture task failed: {e}"))??;
 
-        let payload = serde_json::json!({
-            "model": target.model,
-            "messages": [
-                { "role": "system", "content": VISION_INSTRUCTIONS },
-                {
-                    "role": "user",
-                    "content": [
-                        { "type": "text", "text": query },
-                        { "type": "image_url", "image_url": { "url": image_url } }
-                    ]
-                }
-            ]
-        });
-        let val = crate::ai::llm::post_chat(client, target, payload, 0.2, 110).await?;
-        val.pointer("/choices/0/message/content")
-            .and_then(|c| c.as_str())
-            .map(|c| c.trim().to_string())
-            .filter(|c| !c.is_empty())
-            .ok_or_else(|| "The vision model returned an empty answer.".to_string())
+        crate::ai::llm::describe_image(client, target, VISION_INSTRUCTIONS, query, &image_url, 110).await
     }
 }

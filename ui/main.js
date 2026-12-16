@@ -37,7 +37,6 @@ const settingsClose = $('settings-close');
 const settingsSave = $('settings-save');
 const settingsFeedback = $('settings-feedback');
 const ollamaUrlInput = $('ollama-url');
-const checkConnectionBtn = $('check-connection');
 const connStatus = $('conn-status');
 const connMessage = $('conn-message');
 const wakeToggle = $('wake-toggle');
@@ -52,6 +51,10 @@ const removeApiKeyBtn = $('remove-api-key');
 const checkCloudBtn = $('check-cloud');
 const cloudStatus = $('cloud-status');
 const cloudMessage = $('cloud-message');
+const cloudProviderSelect = $('cloud-provider');
+const cloudModelOptions = $('cloud-model-options');
+const cloudModelNote = $('cloud-model-note');
+const cloudHint = $('cloud-hint');
 
 const textModelSelect = $('text-model');
 const visionModelSelect = $('vision-model');
@@ -194,9 +197,11 @@ function displayEndpoint(url) {
   return String(url || '').replace(/\/v1\/chat\/completions\/?$/, '').replace(/\/+$/, '');
 }
 
+// Only problems are shown (Ollama not running, chosen model missing).
 function setConnState(state, message) {
   connStatus.dataset.state = state;
   connMessage.textContent = message;
+  connStatus.hidden = state !== 'bad' && state !== 'warn';
 }
 
 // Models installed in Ollama, and the models currently chosen.
@@ -249,15 +254,12 @@ function renderConnection(status) {
 
 async function checkModelStatus() {
   const url = ollamaUrlInput.value.trim() || DEFAULT_OLLAMA_URL;
-  checkConnectionBtn.disabled = true;
-  setConnState('busy', 'Checking Ollama…');
+  setConnState('busy', '');
   try {
     const status = await invoke('list_ollama_models', { ollamaUrl: url });
     applyOllamaStatus(status);
   } catch (err) {
     setConnState('bad', String(err));
-  } finally {
-    checkConnectionBtn.disabled = false;
   }
 }
 
@@ -281,8 +283,44 @@ function renderWakeToggle(enabled) {
   wakeToggle.title = enabled ? 'Wake word is on' : 'Wake word is off';
 }
 
+// Cloud providers Byte supports. Model ids are each provider's own; OpenRouter
+// ids carry the maker's prefix. The first model is the default.
+const CLOUD_PROVIDERS = {
+  openai: {
+    label: 'OpenAI',
+    keyHint: 'sk-…',
+    keyHelp: 'Create one at platform.openai.com/api-keys.',
+    models: ['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o-mini', 'gpt-4o'],
+  },
+  anthropic: {
+    label: 'Claude',
+    keyHint: 'sk-ant-…',
+    keyHelp: 'Create one at platform.claude.com, under API keys.',
+    models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
+    note: 'Opus is the most capable; Sonnet and Haiku reply faster and cost less.',
+  },
+  gemini: {
+    label: 'Gemini',
+    keyHint: 'AIza…',
+    keyHelp: 'Create one at aistudio.google.com/apikey.',
+    models: ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],
+  },
+  openrouter: {
+    label: 'OpenRouter',
+    keyHint: 'sk-or-…',
+    keyHelp: 'Create one at openrouter.ai/keys.',
+    models: ['openai/gpt-4.1-mini', 'anthropic/claude-sonnet-5.5', 'google/gemini-4-hydrogen', 'anthropic/claude-haiku-5.5'],
+    note: 'Use any model id from openrouter.ai/models. Pick one that accepts images so Byte can see your screen.',
+  },
+};
+
 let provider = 'ollama';
-let apiKeyConfigured = false;
+let cloudProvider = 'openai';
+let cloudModels = {};
+let configuredKeys = new Set();
+
+const cloudInfo = () => CLOUD_PROVIDERS[cloudProvider];
+const apiKeyConfigured = () => configuredKeys.has(cloudProvider);
 
 function setProvider(next) {
   provider = next === 'cloud' ? 'cloud' : 'ollama';
@@ -292,19 +330,36 @@ function setProvider(next) {
   localSettings.hidden = provider !== 'ollama';
   cloudSettings.hidden = provider !== 'cloud';
   settingsSubtitle.textContent = !setupComplete
-    ? 'Choose how Byte thinks: on this device, or with your OpenAI key.'
+    ? 'Choose how Byte thinks: on this device, or with a cloud API key.'
     : provider === 'cloud'
-      ? 'Using OpenAI. Voice still runs on this device.'
+      ? `Using ${cloudInfo().label}. Voice still runs on this device.`
       : 'Byte runs fully on this device.';
 }
 
+function setCloudProvider(next) {
+  // Keep an unsaved model edit for the provider being left.
+  if (cloudModelInput.value.trim()) cloudModels[cloudProvider] = cloudModelInput.value.trim();
+  cloudProvider = CLOUD_PROVIDERS[next] ? next : 'openai';
+  const info = cloudInfo();
+  cloudProviderSelect.value = cloudProvider;
+  cloudModelOptions.replaceChildren(...info.models.map((id) => Object.assign(document.createElement('option'), { value: id })));
+  cloudModelInput.placeholder = info.models[0];
+  cloudModelInput.value = cloudModels[cloudProvider] || info.models[0];
+  cloudModelNote.textContent = info.note || 'One model handles conversation, tools and screen analysis.';
+  cloudHint.textContent = `Your messages, and screenshots when you ask Byte to look at your screen, are sent to ${info.label}. Speech recognition and the voice still run on this device.`;
+  renderApiKeyState();
+  setCloudState('unknown', apiKeyConfigured() ? 'Press Check to test the connection.' : 'Paste your API key, then press Check.');
+  if (provider === 'cloud') setProvider('cloud');
+}
+
 function renderApiKeyState() {
+  const info = cloudInfo();
   cloudKeyInput.value = '';
-  cloudKeyInput.placeholder = apiKeyConfigured ? 'Saved key · paste a new one to replace' : 'sk-…';
-  apiKeyNote.textContent = apiKeyConfigured
-    ? 'A key is saved in Windows Credential Manager.'
-    : 'Stored securely in Windows Credential Manager.';
-  removeApiKeyBtn.hidden = !apiKeyConfigured;
+  cloudKeyInput.placeholder = apiKeyConfigured() ? 'Saved key · paste a new one to replace' : info.keyHint;
+  apiKeyNote.textContent = apiKeyConfigured()
+    ? `A ${info.label} key is saved in Windows Credential Manager.`
+    : `${info.keyHelp} Stored securely in Windows Credential Manager.`;
+  removeApiKeyBtn.hidden = !apiKeyConfigured();
 }
 
 function setCloudState(state, message) {
@@ -312,12 +367,20 @@ function setCloudState(state, message) {
   cloudMessage.textContent = message;
 }
 
+function applyModelSettings(settings) {
+  cloudModels = { ...settings.cloudModels };
+  configuredKeys = new Set(settings.configuredKeys);
+  cloudModelInput.value = '';
+  setCloudProvider(settings.cloudProvider);
+}
+
 async function checkCloud() {
   checkCloudBtn.disabled = true;
   setCloudState('busy', 'Checking…');
   try {
     const status = await invoke('check_cloud_connection', {
-      cloudModel: cloudModelInput.value.trim(),
+      cloudProvider,
+      cloudModel: cloudModelInput.value.trim() || cloudInfo().models[0],
       apiKey: cloudKeyInput.value.trim(),
     });
     setCloudState(status.ok ? 'ok' : 'bad', status.message);
@@ -331,19 +394,24 @@ async function checkCloud() {
 for (const btn of providerButtons) {
   btn.addEventListener('click', () => {
     setProvider(btn.dataset.provider);
-    if (provider === 'cloud' && !apiKeyConfigured) cloudKeyInput.focus();
+    if (provider === 'cloud' && !apiKeyConfigured()) cloudKeyInput.focus();
   });
 }
+cloudProviderSelect.addEventListener('change', () => {
+  setCloudProvider(cloudProviderSelect.value);
+  if (!apiKeyConfigured()) cloudKeyInput.focus();
+});
 checkCloudBtn.addEventListener('click', checkCloud);
 removeApiKeyBtn.addEventListener('click', async () => {
   removeApiKeyBtn.disabled = true;
+  const label = cloudInfo().label;
   try {
-    const settings = await invoke('remove_cloud_api_key');
-    apiKeyConfigured = settings.apiKeyConfigured;
+    const settings = await invoke('remove_cloud_api_key', { cloudProvider });
+    configuredKeys = new Set(settings.configuredKeys);
     renderApiKeyState();
     setCloudState('unknown', 'Not checked yet');
     setProvider(settings.provider);
-    setFeedback(settings.provider === 'ollama' ? 'API key removed. Switched to local models.' : 'API key removed.', 'ok');
+    setFeedback(settings.provider === 'ollama' ? `${label} key removed. Switched to local models.` : `${label} key removed.`, 'ok');
   } catch (err) {
     setFeedback(String(err), 'error');
   } finally {
@@ -367,10 +435,7 @@ async function loadSettings() {
   sameModelSwitch.setAttribute('aria-checked', String(settings.useSameModel));
   renderModelPickers();
   ollamaUrlInput.value = displayEndpoint(settings.ollamaUrl);
-  cloudModelInput.value = settings.cloudModel;
-  apiKeyConfigured = settings.apiKeyConfigured;
-  renderApiKeyState();
-  setCloudState('unknown', apiKeyConfigured ? 'Press Check to test the connection.' : 'Paste your API key, then press Check.');
+  applyModelSettings(settings);
 
   settingsTitle.textContent = setupComplete ? 'Settings' : 'Welcome to Byte';
   setProvider(settings.provider);
@@ -422,7 +487,6 @@ async function setSettingsOpen(open) {
 
 settingsToggle.addEventListener('click', () => setSettingsOpen(!isSettingsOpen()));
 settingsClose.addEventListener('click', () => setSettingsOpen(false));
-checkConnectionBtn.addEventListener('click', checkModelStatus);
 
 settingsForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -430,19 +494,19 @@ settingsForm.addEventListener('submit', async (event) => {
   const textModel = textModelSelect.value;
   const useSameModel = sameModelSwitch.getAttribute('aria-checked') === 'true';
   const visionModel = useSameModel ? chosen.vision || textModel : visionModelSelect.value;
-  const cloudModel = cloudModelInput.value.trim() || 'gpt-4.1-mini';
+  const cloudModel = cloudModelInput.value.trim() || cloudInfo().models[0];
   const apiKey = cloudKeyInput.value.trim();
 
   if (provider === 'ollama') {
     if (!textModel || (!useSameModel && !visionModel)) {
-      setFeedback('No models found. Install one with ollama pull, then press Check.', 'error');
-      checkConnectionBtn.focus();
+      setFeedback('No models found. Install one with ollama pull, then reopen Settings.', 'error');
+      textModelSelect.focus();
       return;
     }
   }
   if (provider === 'cloud') {
-    if (!apiKey && !apiKeyConfigured) {
-      setFeedback('Paste your OpenAI API key to use cloud models.', 'error');
+    if (!apiKey && !apiKeyConfigured()) {
+      setFeedback(`Paste your ${cloudInfo().label} API key to use cloud models.`, 'error');
       cloudKeyInput.focus();
       return;
     }
@@ -453,16 +517,14 @@ settingsForm.addEventListener('submit', async (event) => {
   try {
     const wasFirstRun = !setupComplete;
     const saved = await invoke('save_model_settings', {
-      settings: { provider, ollamaUrl, textModel, visionModel, useSameModel, cloudModel },
+      settings: { provider, ollamaUrl, textModel, visionModel, useSameModel, cloudProvider, cloudModel },
       apiKey,
     });
     setupComplete = saved.setupComplete;
-    apiKeyConfigured = saved.apiKeyConfigured;
     ollamaUrlInput.value = displayEndpoint(saved.ollamaUrl);
-    cloudModelInput.value = saved.cloudModel;
     chosen.text = saved.textModel;
     chosen.vision = saved.visionModel;
-    renderApiKeyState();
+    applyModelSettings(saved);
     if (wasFirstRun) {
       await setSettingsOpen(false);
       return;
@@ -470,7 +532,8 @@ settingsForm.addEventListener('submit', async (event) => {
     settingsTitle.textContent = 'Settings';
     settingsSave.textContent = 'Save';
     setProvider(saved.provider);
-    setFeedback(`Saved. Byte now uses ${saved.provider === 'cloud' ? saved.cloudModel : saved.textModel}.`, 'ok');
+    const activeModel = saved.provider === 'cloud' ? saved.cloudModels[saved.cloudProvider] : saved.textModel;
+    setFeedback(`Saved. Byte now uses ${activeModel}.`, 'ok');
     if (saved.provider === 'cloud') checkCloud();
     else checkModelStatus();
   } catch (err) {
