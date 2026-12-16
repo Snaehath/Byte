@@ -104,16 +104,13 @@
         <section class="group" aria-labelledby="g-conn">
           <h2 id="g-conn">Ollama</h2>
           <div class="card card-pad">
-            <label class="field">
-              <span class="row-label">Endpoint</span>
-              <span class="input-row">
-                <input id="ollama-url" type="url" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434" required />
-                <button class="btn btn-sm" id="check-connection" type="button">Check</button>
-              </span>
-            </label>
-            <p class="conn-status" id="conn-status" data-state="unknown" role="status" aria-live="polite">
-              <span class="status-dot" aria-hidden="true"></span><span id="conn-message">Not checked yet</span>
-            </p>
+            <input id="ollama-url" type="hidden" />
+            <div class="input-row conn-row">
+              <p class="conn-status" id="conn-status" data-state="unknown" role="status" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span><span id="conn-message">Not checked yet</span>
+              </p>
+              <button class="btn btn-sm" id="check-connection" type="button">Check</button>
+            </div>
           </div>
         </section>
         </div>

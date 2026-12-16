@@ -187,6 +187,9 @@ function setFeedback(message, tone = '') {
   settingsFeedback.dataset.tone = tone;
 }
 
+// Byte talks to Ollama on its default local address; a custom one in config.json is kept.
+const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
+
 function displayEndpoint(url) {
   return String(url || '').replace(/\/v1\/chat\/completions\/?$/, '').replace(/\/+$/, '');
 }
@@ -245,11 +248,7 @@ function renderConnection(status) {
 }
 
 async function checkModelStatus() {
-  const url = ollamaUrlInput.value.trim();
-  if (!url) {
-    setConnState('bad', 'Enter your Ollama endpoint.');
-    return;
-  }
+  const url = ollamaUrlInput.value.trim() || DEFAULT_OLLAMA_URL;
   checkConnectionBtn.disabled = true;
   setConnState('busy', 'Checking Ollama…');
   try {
@@ -403,7 +402,7 @@ async function setSettingsOpen(open) {
       await appWindow().show();
       await appWindow().setFocus();
       await loadSettings();
-      (providerButtons.find((b) => b.dataset.provider === provider) || ollamaUrlInput).focus();
+      (providerButtons.find((b) => b.dataset.provider === provider) || settingsClose).focus();
     } catch (err) {
       console.error('Failed to open settings:', err);
       setFeedback(String(err), 'error');
@@ -424,16 +423,10 @@ async function setSettingsOpen(open) {
 settingsToggle.addEventListener('click', () => setSettingsOpen(!isSettingsOpen()));
 settingsClose.addEventListener('click', () => setSettingsOpen(false));
 checkConnectionBtn.addEventListener('click', checkModelStatus);
-ollamaUrlInput.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    settingsForm.requestSubmit();
-  }
-});
 
 settingsForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const ollamaUrl = ollamaUrlInput.value.trim();
+  const ollamaUrl = ollamaUrlInput.value.trim() || DEFAULT_OLLAMA_URL;
   const textModel = textModelSelect.value;
   const useSameModel = sameModelSwitch.getAttribute('aria-checked') === 'true';
   const visionModel = useSameModel ? chosen.vision || textModel : visionModelSelect.value;
@@ -441,11 +434,6 @@ settingsForm.addEventListener('submit', async (event) => {
   const apiKey = cloudKeyInput.value.trim();
 
   if (provider === 'ollama') {
-    if (!/^https?:\/\/\S+$/.test(ollamaUrl)) {
-      setFeedback('Enter a valid endpoint, such as http://localhost:11434.', 'error');
-      ollamaUrlInput.focus();
-      return;
-    }
     if (!textModel || (!useSameModel && !visionModel)) {
       setFeedback('No models found. Install one with ollama pull, then press Check.', 'error');
       checkConnectionBtn.focus();

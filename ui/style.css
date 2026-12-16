@@ -736,6 +736,15 @@ body.settings-open .status-pill {
   margin: 0;
 }
 
+.conn-row {
+  align-items: center;
+}
+
+.conn-row .conn-status {
+  flex: 1;
+  min-width: 0;
+}
+
 .grow {
   flex: 1;
   min-width: 0;

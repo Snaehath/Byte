@@ -7,14 +7,24 @@
  * and the sphere responds to live audio level.
  */
 
+// Gradient variants, shared with the landing page tour orb (docs/index.html).
+const ORB_VARIANTS = {
+  aurora: ['#5a3cff', '#4fd8ff', '#f6f2ff'], // the app icon's violet + cyan
+  ocean:  ['#1d3bff', '#3fd0ff', '#e9f3ff'],
+  dusk:   ['#7a2cff', '#ff6fb5', '#ffe0cc'],
+  ember:  ['#d9381e', '#ffb347', '#fff0d6'],
+  nebula: ['#3a1c9c', '#b28dff', '#ffd6fb'],
+  muted:  ['#3c4a63', '#8796ae', '#dfe6f0'],
+};
+
 const ORB_STATES = {
   // speed: how fast the liquid flows; swirl: how strongly it churns.
-  idle:      { colors: ['#1d3bff', '#62c6ff', '#e9f3ff'], speed: 0.14, swirl: 0.15, glow: 0.35, scale: 1.00 },
-  listening: { colors: ['#0a7cff', '#3fe0ff', '#f1fdff'], speed: 0.26, swirl: 0.35, glow: 0.55, scale: 1.03 },
-  thinking:  { colors: ['#5b21f6', '#b28dff', '#ffd6fb'], speed: 0.42, swirl: 0.85, glow: 0.50, scale: 0.97 },
-  speaking:  { colors: ['#1f4dff', '#3ad2ff', '#b8ffe6'], speed: 0.32, swirl: 0.45, glow: 0.60, scale: 1.02 },
-  cancelled: { colors: ['#3c4a63', '#8796ae', '#dfe6f0'], speed: 0.08, swirl: 0.10, glow: 0.18, scale: 0.96 },
-  error:     { colors: ['#b4232c', '#ff7a7a', '#ffe3e3'], speed: 0.12, swirl: 0.12, glow: 0.35, scale: 0.97 },
+  idle:      { colors: ORB_VARIANTS.aurora, speed: 0.14, swirl: 0.15, glow: 0.35, scale: 1.00 },
+  listening: { colors: ORB_VARIANTS.ocean,  speed: 0.26, swirl: 0.35, glow: 0.55, scale: 1.03 },
+  thinking:  { colors: ORB_VARIANTS.nebula, speed: 0.42, swirl: 0.85, glow: 0.50, scale: 0.97 },
+  speaking:  { colors: ORB_VARIANTS.dusk,   speed: 0.32, swirl: 0.45, glow: 0.60, scale: 1.02 },
+  cancelled: { colors: ORB_VARIANTS.muted,  speed: 0.08, swirl: 0.10, glow: 0.18, scale: 0.96 },
+  error:     { colors: ORB_VARIANTS.ember,  speed: 0.12, swirl: 0.12, glow: 0.35, scale: 0.97 },
 };
 
 const VERT = `
