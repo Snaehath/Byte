@@ -23,6 +23,12 @@ pub fn stop_audio() {
 }
 
 pub fn play_audio_file<P: AsRef<Path>>(file_path: P) {
+    play_audio_file_with(file_path, || {});
+}
+
+/// Play a WAV file, calling `on_start` the moment audio is handed to the
+/// output device (used to sync the orb's voice animation).
+pub fn play_audio_file_with<P: AsRef<Path>>(file_path: P, on_start: impl FnOnce()) {
     let path_ref = file_path.as_ref();
     // Fresh playback turn: reset cancellation flag
     CANCEL_PLAYBACK.store(false, Ordering::SeqCst);
@@ -67,6 +73,7 @@ pub fn play_audio_file<P: AsRef<Path>>(file_path: P) {
 
     log::info!("play_audio_file: starting audio playback...");
     sink.append(source);
+    on_start();
     sink.sleep_until_end();
 
     if let Ok(mut guard) = ACTIVE_SINK.lock() {

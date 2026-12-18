@@ -692,6 +692,7 @@ talkButton.addEventListener('click', () => {
 
 listen('presence_state_changed', (event) => setStatus(event.payload));
 listen('audio_level', (event) => orb?.setAudioLevel(typeof event.payload === 'number' ? event.payload : 0));
+listen('voice_envelope', (event) => orb?.setVoiceEnvelope(event.payload));
 listen('wakeup', () => runInteraction());
 listen('open_settings', () => setSettingsOpen(true));
 listen('wake_word_changed', (event) => renderWakeToggle(Boolean(event.payload)));

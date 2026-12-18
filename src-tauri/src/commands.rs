@@ -843,7 +843,17 @@ async fn run_interaction(
         }
         state.presence.set_state(&window, PresenceState::Speaking);
         let playback_timer = StageTimer::start();
-        let play_task = tokio::task::spawn_blocking(move || SpeechService::default().play(&wav_path));
+        let voice_window = window.clone();
+        let play_task = tokio::task::spawn_blocking(move || {
+            // Analyse the reply's audio first (a few ms), then send the timeline
+            // to the orb the moment playback starts so it stays in sync.
+            let envelope = audio::envelope::from_wav(&wav_path);
+            SpeechService::default().play_with(&wav_path, move || {
+                if let Some(env) = envelope {
+                    let _ = voice_window.emit("voice_envelope", env);
+                }
+            });
+        });
         tokio::select! {
             res = tokio::time::timeout(std::time::Duration::from_secs(TTS_PLAY_TIMEOUT_SECS), play_task) => {
                 if res.is_err() {

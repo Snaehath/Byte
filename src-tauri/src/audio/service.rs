@@ -1,7 +1,7 @@
 use std::path::Path;
 use crate::audio::stt::{SpeechToText, WhisperStt};
 use crate::audio::tts::{TextToSpeech, PiperTts};
-use crate::audio::playback::play_audio_file;
+use crate::audio::playback::{play_audio_file, play_audio_file_with};
 use crate::config::paths::BytePaths;
 
 pub struct SpeechService {
@@ -38,6 +38,13 @@ impl SpeechService {
     /// Play a synthesized WAV file and remove it afterwards
     pub fn play(&self, wav_path: &Path) {
         play_audio_file(wav_path);
+        let _ = std::fs::remove_file(wav_path);
+    }
+
+    /// Play a synthesized WAV file, calling `on_start` as audio begins, then
+    /// remove the file.
+    pub fn play_with(&self, wav_path: &Path, on_start: impl FnOnce()) {
+        play_audio_file_with(wav_path, on_start);
         let _ = std::fs::remove_file(wav_path);
     }
 

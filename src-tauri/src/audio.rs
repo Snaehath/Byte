@@ -5,6 +5,7 @@ pub mod playback;
 pub mod stt;
 pub mod tts;
 pub mod service;
+pub mod envelope;
 
 pub use service::SpeechService;
 pub use playback::{stop_audio, reset_cancellation};
