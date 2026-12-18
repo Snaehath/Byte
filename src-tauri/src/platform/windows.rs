@@ -196,3 +196,47 @@ pub fn shell_open(target: &str, parameters: Option<&str>) -> Result<(), String> 
         Err("Opening items is only supported on Windows.".to_string())
     }
 }
+
+/// Where a standard user folder really is ("downloads", "pictures", ...),
+/// following the user's relocation (e.g. Downloads moved to D:\Downloads).
+pub fn known_folder(name: &str) -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    {
+        #[repr(C)]
+        struct Guid(u32, u16, u16, [u8; 8]);
+        #[link(name = "shell32")]
+        extern "system" {
+            fn SHGetKnownFolderPath(id: *const Guid, flags: u32, token: *mut std::ffi::c_void, path: *mut *mut u16) -> i32;
+        }
+        #[link(name = "ole32")]
+        extern "system" {
+            fn CoTaskMemFree(ptr: *mut std::ffi::c_void);
+        }
+        let id = match name {
+            "downloads" => Guid(0x374DE290, 0x123F, 0x4565, [0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B]),
+            "documents" => Guid(0xFDD39AD0, 0x238F, 0x46AF, [0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7]),
+            "desktop" => Guid(0xB4BFCC3A, 0xDB2C, 0x424C, [0xB0, 0x29, 0x7F, 0xE9, 0x9A, 0x87, 0xC6, 0x41]),
+            "pictures" => Guid(0x33E28130, 0x4E1E, 0x4676, [0x83, 0x5A, 0x98, 0x39, 0x5C, 0x3B, 0xC3, 0xBB]),
+            "music" => Guid(0x4BD8D571, 0x6D19, 0x48D3, [0xBE, 0x97, 0x42, 0x22, 0x20, 0x08, 0x0E, 0x43]),
+            "videos" => Guid(0x18989B1D, 0x99B5, 0x455B, [0x84, 0x1C, 0xAB, 0x7C, 0x74, 0xE4, 0xDD, 0xFC]),
+            _ => return None,
+        };
+        unsafe {
+            let mut raw: *mut u16 = std::ptr::null_mut();
+            let hr = SHGetKnownFolderPath(&id, 0, std::ptr::null_mut(), &mut raw);
+            let path = if hr >= 0 && !raw.is_null() {
+                let len = (0..).take_while(|&i| *raw.add(i) != 0).count();
+                Some(std::path::PathBuf::from(String::from_utf16_lossy(std::slice::from_raw_parts(raw, len))))
+            } else {
+                None
+            };
+            CoTaskMemFree(raw.cast());
+            path
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = name;
+        None
+    }
+}

@@ -8,6 +8,7 @@ pub mod utility;
 pub mod memory;
 pub mod vision;
 pub mod media;
+pub mod housekeeping;
 
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -70,7 +71,7 @@ pub enum ToolRiskLevel {
     Safe,
     /// Window management, application launch, browser navigation, clipboard
     LowRisk,
-    /// Irreversible changes such as deleting or moving files (none yet)
+    /// Irreversible changes such as emptying the Recycle Bin or deleting files
     Destructive,
 }
 
@@ -138,6 +139,10 @@ impl ToolRegistry {
         tools.insert("update_memory", Box::new(memory::UpdateMemoryTool));
         tools.insert("analyze_screen", Box::new(vision::AnalyzeScreenTool));
         tools.insert("play_media", Box::new(media::PlayMediaTool));
+        tools.insert("set_wallpaper", Box::new(housekeeping::SetWallpaperTool));
+        tools.insert("empty_recycle_bin", Box::new(housekeeping::EmptyRecycleBinTool));
+        tools.insert("clean_temp_files", Box::new(housekeeping::CleanTempFilesTool));
+        tools.insert("set_theme", Box::new(housekeeping::SetThemeTool));
         Self { tools }
     }
 

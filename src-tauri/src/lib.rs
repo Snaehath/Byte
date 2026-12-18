@@ -150,6 +150,7 @@ pub fn run() {
 
             // Spawn proactive background cognitive loop for scheduled reminders
             let memory_for_loop = Arc::clone(&memory_clone);
+            let app_for_reminders = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 loop {
                     tokio::time::sleep(std::time::Duration::from_secs(5)).await;
@@ -179,7 +180,8 @@ pub fn run() {
                     for reminder in to_trigger {
                         log::info!("Reminder due: {}", reminder.label);
                         let _ = crate::tools::utility::show_notification("Byte reminder", &reminder.label);
-                        std::thread::spawn(move || audio::speak_text(&format!("Reminder: {}", reminder.label)));
+                        let app = app_for_reminders.clone();
+                        std::thread::spawn(move || audio::speak_with_orb(&app, &format!("Reminder: {}", reminder.label)));
                     }
                 }
             });
@@ -222,6 +224,7 @@ pub fn run() {
 
             // Speak a first-run greeting only when explicitly enabled in config.
             let memory_for_hello = Arc::clone(&memory_clone);
+            let app_for_hello = app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(1000));
                 let mut should_greet = false;
@@ -233,7 +236,7 @@ pub fn run() {
                     }
                 }
                 if should_greet {
-                    audio::speak_text("Hello! I am Byte, your desktop assistant. I am ready to help.");
+                    audio::speak_with_orb(&app_for_hello, "Hello! I am Byte, your desktop assistant. I am ready to help.");
                 }
             });
 
