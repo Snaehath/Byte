@@ -110,8 +110,12 @@ pub fn resolve_conversation_intent(
         return ConversationIntent::Farewell;
     }
 
-    // 4. Desktop action execution complete
+    // 4. Desktop action complete, unless the tool needs a detail from the
+    //    user ("Which folder are your wallpapers in?"): then keep listening.
     if is_tool {
+        if resp_clean.ends_with('?') {
+            return ConversationIntent::Question;
+        }
         return ConversationIntent::Command;
     }
 
@@ -180,6 +184,15 @@ mod tests {
         );
         assert_eq!(intent, ConversationIntent::Question);
         assert!(intent.should_auto_listen());
+    }
+
+    #[test]
+    fn test_tool_follow_up_question_keeps_listening() {
+        let asks = resolve_conversation_intent("Change my wallpaper", "Which folder are your wallpapers in?", true, false, false);
+        assert_eq!(asks, ConversationIntent::Question);
+        assert!(asks.should_auto_listen());
+        let done = resolve_conversation_intent("Change my wallpaper", "Done, your new wallpaper is sunset.", true, false, false);
+        assert_eq!(done, ConversationIntent::Command);
     }
 
     #[test]
