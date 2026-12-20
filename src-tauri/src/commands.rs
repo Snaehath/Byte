@@ -673,6 +673,20 @@ async fn respond(
     let Some(result) = ask_model(ctx, &state.http_client, &messages, Some(&tools_schema)).await? else {
         return Ok(None);
     };
+    let result = match prompts::second_chance_tool(transcription).filter(|_| result.tool_call.is_none()) {
+        Some(tool) => {
+            log::info!("No tool used for a command; offering {tool} again");
+            let mut again = messages.clone();
+            again.push(ChatMessage::new("system", prompts::SECOND_CHANCE));
+            let only: Vec<_> = tools_schema.iter().filter(|t| t["function"]["name"] == tool).cloned().collect();
+            match ask_model(ctx, &state.http_client, &again, Some(&only)).await {
+                Ok(Some(retry)) if retry.tool_call.as_ref().is_some_and(|c| c.tool == tool) => retry,
+                Ok(None) => return Ok(None),
+                _ => result,
+            }
+        }
+        None => result,
+    };
     telemetry.llm_ms = llm_timer.elapsed_ms();
     log::info!("Model replied in {}ms: content='{}', tool_call={:?}", telemetry.llm_ms, result.content, result.tool_call);
 
@@ -876,6 +890,12 @@ async fn run_interaction(
         let _ = window.hide();
     }
     Ok(reply(transcription, response, auto_listen))
+}
+
+/// Version of the connected Spotlight-Win, or `None` if it isn't running.
+#[tauri::command]
+pub async fn get_spotlight_version() -> Option<String> {
+    crate::platform::spotlight::Spotlight::connect().await.map(|link| link.version)
 }
 
 #[cfg(test)]

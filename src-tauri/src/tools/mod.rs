@@ -9,6 +9,7 @@ pub mod memory;
 pub mod vision;
 pub mod media;
 pub mod housekeeping;
+pub mod spotlight;
 
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -139,6 +140,7 @@ impl ToolRegistry {
         tools.insert("update_memory", Box::new(memory::UpdateMemoryTool));
         tools.insert("analyze_screen", Box::new(vision::AnalyzeScreenTool));
         tools.insert("play_media", Box::new(media::PlayMediaTool));
+        tools.insert("open_file", Box::new(spotlight::OpenFileTool));
         tools.insert("set_wallpaper", Box::new(housekeeping::SetWallpaperTool));
         tools.insert("empty_recycle_bin", Box::new(housekeeping::EmptyRecycleBinTool));
         tools.insert("clean_temp_files", Box::new(housekeeping::CleanTempFilesTool));

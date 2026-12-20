@@ -442,6 +442,10 @@ async function loadSettings() {
   settingsSave.textContent = setupComplete ? 'Save' : 'Get started';
   setFeedback('');
 
+  const spotlightStatus = $('spotlight-status');
+  invoke('get_spotlight_version')
+    .then((version) => { spotlightStatus.textContent = version ? `Connected · ${version}` : 'Not running'; })
+    .catch(() => { spotlightStatus.textContent = 'Unavailable'; });
   invoke('get_wake_word_enabled')
     .then((enabled) => {
       renderWakeToggle(enabled);

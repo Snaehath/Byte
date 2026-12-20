@@ -7,7 +7,7 @@ pub struct PlayMediaTool;
 impl DesktopTool for PlayMediaTool {
     fn name(&self) -> &str { "play_media" }
     fn description(&self) -> &str {
-        "Play a song, artist, album, genre, or video on YouTube in the browser. Use for requests like \"play some music\" or \"play lofi on YouTube\"."
+        "Play a song, artist, album, genre, or video on YouTube in the browser. Use for requests like \"play some music\" or \"play lofi on YouTube\". Not for files saved on this PC."
     }
     fn parameters_schema(&self) -> serde_json::Value {
         serde_json::json!({

@@ -12,8 +12,9 @@ How to reply:
 How to use tools:
 - When the user wants something done on the computer, call exactly one matching tool. Don't describe the action instead of doing it.
 - Only call a tool when the request clearly needs it. Answer greetings, chit-chat, and general knowledge questions directly.
-- Fill tool arguments from the user's words. If a required detail is missing or ambiguous, ask one short question instead of guessing.
-- To play music, songs, or videos, use play_media (not open_url or web_search).
+- Fill tool arguments from the user's words. Ask one short question only if a required argument is missing.
+- Call tools right away, without asking for optional details. open_file searches the whole PC, so never ask where a file is or what it is called. set_wallpaper picks an image by itself.
+- To play music, songs, or videos, use play_media (not open_url or web_search). For files the user saved, made or generated, use open_file.
 - Never claim an action happened unless a tool did it.
 
 Safety:
@@ -32,6 +33,26 @@ pub fn is_simple_greeting(text: &str) -> bool {
         .peekable();
     tokens.peek().is_some() && tokens.all(|t| GREETING_TOKENS.contains(&t.as_str()))
 }
+
+/// Small models sometimes ask for details a tool would work out by itself.
+/// For a clear command, the tool to offer again when the first reply used none.
+pub fn second_chance_tool(transcription: &str) -> Option<&'static str> {
+    let lower = transcription.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    const QUESTION_STARTS: &[&str] = &["how", "what", "why", "who", "when", "which", "is", "are", "do", "does", "did"];
+    if words.first().map_or(true, |w| QUESTION_STARTS.contains(w)) || words.iter().any(|w| matches!(*w, "don" | "dont" | "not")) {
+        return None;
+    }
+    let has = |options: &[&str]| words.iter().any(|w| options.contains(w));
+    if has(&["wallpaper", "wallpapers"]) && has(&["change", "set", "surprise", "new", "switch"]) {
+        return Some("set_wallpaper");
+    }
+    has(&["open", "play", "find"]).then_some("open_file")
+}
+
+/// Instruction for that second try.
+pub const SECOND_CHANCE: &str = "The user's last message is a command. If the tool can do it, call the tool now using only what they said; \
+it finds missing details itself. Otherwise answer briefly.";
 
 /// Build the system prompt with only the context this turn needs.
 pub fn build_system_prompt(
@@ -76,6 +97,16 @@ mod tests {
         assert!(!is_simple_greeting(""));
         assert!(!is_simple_greeting("Hello, open notepad"));
         assert!(!is_simple_greeting("good job"));
+    }
+
+    #[test]
+    fn test_second_chance_only_for_commands() {
+        assert_eq!(second_chance_tool("Play amber from ComfyUI."), Some("open_file"));
+        assert_eq!(second_chance_tool("Can you open my resume?"), Some("open_file"));
+        assert_eq!(second_chance_tool("Change my wallpaper."), Some("set_wallpaper"));
+        for other in ["", "How do I open a PDF?", "What is a wallpaper?", "Don't open it", "Tell me a joke.", "The second one."] {
+            assert_eq!(second_chance_tool(other), None, "{other}");
+        }
     }
 
     #[test]
