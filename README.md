@@ -4,7 +4,11 @@
 
 <h1 align="center">Byte</h1>
 
-Byte is a hands-free AI assistant for Windows, built with **Rust**. Talk to Byte with the wake word, click the orb, or press **Ctrl+B**. The floating orb shows when Byte is listening, thinking, or speaking; its controls appear when you move the pointer over it.
+<p align="center"><strong>A hands-free voice assistant for Windows, built in Rust.</strong></p>
+
+Ask Byte to open an app, find a file, play music, change a setting or answer a question, and it does it and replies out loud. By default everything runs on your PC: speech recognition, the AI model and the voice.
+
+Start talking by saying the wake word, clicking the orb, or pressing **Ctrl+B**. A small floating orb shows when Byte is listening, thinking or speaking, and its controls appear when you hover over it.
 
 ## How it works
 
