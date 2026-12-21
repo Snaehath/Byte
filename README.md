@@ -4,7 +4,7 @@
 
 <h1 align="center">Byte</h1>
 
-Byte is a hands-free AI assistant for Windows, built with **Rust, Tauri, HTML, CSS, and JavaScript**. Talk to Byte with the wake word, click the orb, or press **Ctrl+B**. The floating orb shows when Byte is listening, thinking, or speaking; its controls appear when you move the pointer over it.
+Byte is a hands-free AI assistant for Windows, built with **Rust**. Talk to Byte with the wake word, click the orb, or press **Ctrl+B**. The floating orb shows when Byte is listening, thinking, or speaking; its controls appear when you move the pointer over it.
 
 ## How it works
 
@@ -56,6 +56,27 @@ Byte currently supports [Whisper](https://github.com/ggml-org/whisper.cpp) (`whi
 
 Byte can open apps (including Microsoft Store apps), websites and folders, play music or videos on YouTube, search the web, minimize/maximize/close the window you're working in, change volume, brightness and media playback, read or copy clipboard text, show notifications, set spoken timers, report CPU/RAM/uptime, and answer questions about your screen. Looking at the screen always asks for a spoken "yes" first.
 
+## Finding your files with Spotlight-Win
+
+If [Spotlight-Win](https://snaehath.github.io/Win-Spotlight/) (version 0.6.2 or later) is installed and running, Byte uses its index to find and open the files on your PC:
+
+| Say | Byte |
+| --- | --- |
+| "Open my latest resume" | Opens your most recently changed resume |
+| "Play the latest music I generated with ACE Music in ComfyUI" | Plays the newest audio file from ComfyUI's output folder |
+| "Play beyond the horizon from ComfyUI" | Plays that track |
+| "Where is my latest resume?" | Shows the file in File Explorer |
+| "Open my resume" | Asks which one if several files match |
+
+**How it works.** The language model turns what you said into a search: words from the file's name, a type (audio, video, image or document), an optional folder or app name, and whether you want the latest one. Byte sends that search to Spotlight-Win, which looks only at file and folder names, filters by type and folder, and for "latest" sorts by the date the file was last changed. Byte doesn't read or understand what's inside your files: "ACE Music" finds your tracks because their file names start with `ace_music_flash`.
+
+- If one file clearly fits, Byte opens it with its default app. If several fit, Byte names up to three and asks which one.
+- Byte never runs programs or scripts found this way; it shows them in File Explorer instead.
+- Byte also uses Spotlight-Win to find apps and folders when it has a confident match.
+- The two apps talk over a local named pipe on your PC; nothing is sent over the network.
+
+Without Spotlight-Win, everything else works as before: Byte still opens apps and folders with its own search, and tells you when a file search needs Spotlight-Win. **Settings → Finding files** shows whether it's connected.
+
 Within one conversation Byte remembers the last few exchanges so follow-up questions work. This short-term context lives only in memory and resets after three idle minutes or a goodbye. Byte only saves your name and preferences when you ask it to remember them.
 
 ## Running in the background
@@ -75,6 +96,7 @@ Byte lives in the system tray. Left-click the tray icon to show the orb; right-c
 - Rust toolchain
 - Ollama with at least one model installed, or an API key for OpenAI, Claude, Gemini or OpenRouter
 - Whisper and Piper with their model files (the supported speech engines)
+- Optional: [Spotlight-Win](https://snaehath.github.io/Win-Spotlight/) 0.6.2 or later, to find and open your files
 
 ## Run
 
