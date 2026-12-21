@@ -12,10 +12,9 @@ pub use playback::{stop_audio, reset_cancellation};
 pub use capture::{start_recording, start_wake_word_detector};
 pub use resampler::{resample, save_wav};
 
-/// Speak text with the configured voice speed (blocking until playback ends).
+/// Speak text (blocking until playback ends).
 pub fn speak_text(text: &str) {
-    let speed = crate::config::AppConfig::load().audio.voice_speed;
-    let _ = SpeechService::default().speak(text, speed);
+    let _ = SpeechService::default().speak(text);
 }
 
 /// Speak text outside a conversation (greeting, reminders) with the orb
@@ -39,9 +38,8 @@ pub fn speak_with_orb(app: &tauri::AppHandle, text: &str) {
         return;
     }
 
-    let speed = crate::config::AppConfig::load().audio.voice_speed;
     let speech = SpeechService::default();
-    let wav = match speech.synthesize(text, speed) {
+    let wav = match speech.synthesize(text) {
         Ok(path) => path,
         Err(e) => {
             log::error!("Couldn't synthesize \"{text}\": {e}");

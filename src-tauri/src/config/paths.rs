@@ -92,52 +92,47 @@ impl BytePaths {
         in_models
     }
 
-    /// Resolve Piper binary path
-    pub fn piper_exe() -> PathBuf {
-        if let Ok(p) = std::env::var("BYTE_PIPER_EXE") {
+    /// Resolve the Phonon TTS binary path. phonon.exe must stay next to its
+    /// `_internal` and `model` folders, so it is looked up as a whole folder.
+    pub fn phonon_exe() -> PathBuf {
+        if let Ok(p) = std::env::var("BYTE_PHONON_EXE") {
             let pb = PathBuf::from(p);
             if pb.exists() {
                 return pb;
             }
         }
-        let configured = crate::config::AppConfig::load().speech_tools.piper_exe;
+        let configured = crate::config::AppConfig::load().speech_tools.phonon_exe;
         if !configured.trim().is_empty() {
             return PathBuf::from(configured);
         }
-        let in_models = Self::models_dir().join("piper.exe");
+        let in_models = Self::models_dir().join("phonon").join("phonon.exe");
         if in_models.exists() {
             return in_models;
         }
         // Dev fallback for user's existing machine
-        let dev_path = PathBuf::from(r"D:\piper\piper.exe");
+        let dev_path = PathBuf::from(r"D:\phonon\phonon.exe");
         if dev_path.exists() {
             return dev_path;
         }
         in_models
     }
 
-    /// Resolve Piper model path
-    pub fn piper_model() -> PathBuf {
-        if let Ok(p) = std::env::var("BYTE_PIPER_MODEL") {
+    /// Resolve the Phonon model folder (defaults to `model` next to phonon.exe)
+    pub fn phonon_model() -> PathBuf {
+        if let Ok(p) = std::env::var("BYTE_PHONON_MODEL") {
             let pb = PathBuf::from(p);
-            if pb.exists() {
+            if pb.is_dir() {
                 return pb;
             }
         }
-        let configured = crate::config::AppConfig::load().speech_tools.piper_model;
+        let configured = crate::config::AppConfig::load().speech_tools.phonon_model;
         if !configured.trim().is_empty() {
             return PathBuf::from(configured);
         }
-        let in_models = Self::models_dir().join("en_US-lessac-high.onnx");
-        if in_models.exists() {
-            return in_models;
-        }
-        // Dev fallback for user's existing machine
-        let dev_path = PathBuf::from(r"D:\piper\en_US-lessac-high.onnx");
-        if dev_path.exists() {
-            return dev_path;
-        }
-        in_models
+        let exe = Self::phonon_exe();
+        exe.parent()
+            .map(|dir| dir.join("model"))
+            .unwrap_or_else(|| Self::models_dir().join("phonon").join("model"))
     }
 
     /// Resolve memory file path

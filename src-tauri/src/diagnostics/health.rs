@@ -15,8 +15,8 @@ pub struct SystemHealthReport {
     pub microphone: ComponentHealth,
     pub whisper_binary: ComponentHealth,
     pub whisper_model: ComponentHealth,
-    pub piper_binary: ComponentHealth,
-    pub piper_model: ComponentHealth,
+    pub phonon_binary: ComponentHealth,
+    pub phonon_model: ComponentHealth,
     pub ollama_service: ComponentHealth,
     pub memory_store: ComponentHealth,
     pub overall_status: bool,
@@ -50,19 +50,19 @@ impl HealthChecker {
             details: format!("{}", whisper_model_path.display()),
         };
 
-        // 3. Piper
-        let piper_exe = BytePaths::piper_exe();
-        let piper_binary = ComponentHealth {
-            name: "Piper Binary".to_string(),
-            available: piper_exe.exists(),
-            details: format!("{}", piper_exe.display()),
+        // 3. Phonon
+        let phonon_exe = BytePaths::phonon_exe();
+        let phonon_binary = ComponentHealth {
+            name: "Phonon Binary".to_string(),
+            available: phonon_exe.exists(),
+            details: format!("{}", phonon_exe.display()),
         };
 
-        let piper_model_path = BytePaths::piper_model();
-        let piper_model = ComponentHealth {
-            name: "Piper Model".to_string(),
-            available: piper_model_path.exists(),
-            details: format!("{}", piper_model_path.display()),
+        let phonon_model_path = BytePaths::phonon_model();
+        let phonon_model = ComponentHealth {
+            name: "Phonon Model".to_string(),
+            available: phonon_model_path.is_dir(),
+            details: format!("{}", phonon_model_path.display()),
         };
 
         // 4. Model provider
@@ -111,16 +111,16 @@ impl HealthChecker {
         let overall_status = microphone.available
             && whisper_binary.available
             && whisper_model.available
-            && piper_binary.available
-            && piper_model.available
+            && phonon_binary.available
+            && phonon_model.available
             && ollama_service.available;
 
         SystemHealthReport {
             microphone,
             whisper_binary,
             whisper_model,
-            piper_binary,
-            piper_model,
+            phonon_binary,
+            phonon_model,
             ollama_service,
             memory_store,
             overall_status,

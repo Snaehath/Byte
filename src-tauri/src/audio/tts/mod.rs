@@ -1,12 +1,12 @@
-pub mod piper;
+pub mod phonon;
 
 use std::path::Path;
 
 pub trait TextToSpeech: Send + Sync {
-    fn synthesize(&self, text: &str, output_wav: &Path, speed: f32) -> Result<(), String>;
+    fn synthesize(&self, text: &str, output_wav: &Path) -> Result<(), String>;
 }
 
-pub use piper::PiperTts;
+pub use phonon::PhononTts;
 
 /// Applies technical acronym pronunciation phonetic rules for TTS
 pub fn apply_pronunciation_rules(text: &str) -> String {

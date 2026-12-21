@@ -443,9 +443,19 @@ async function loadSettings() {
   setFeedback('');
 
   const spotlightStatus = $('spotlight-status');
+  const spotlightDesc = $('spotlight-desc');
+  const showSpotlight = (state, label, desc) => {
+    spotlightStatus.dataset.state = state;
+    spotlightStatus.textContent = label;
+    spotlightDesc.textContent = desc;
+  };
+  showSpotlight('busy', 'Checking', 'Optional app that lets Byte find and open your files');
   invoke('get_spotlight_version')
-    .then((version) => { spotlightStatus.textContent = version ? `Connected · ${version}` : 'Not running'; })
-    .catch(() => { spotlightStatus.textContent = 'Unavailable'; });
+    .then((version) => {
+      if (version) showSpotlight('ready', 'Connected', 'Byte can find and open your files');
+      else showSpotlight('idle', 'Not running', 'Open Spotlight-Win to let Byte find your files');
+    })
+    .catch(() => showSpotlight('missing', 'Unavailable', "Couldn't reach Spotlight-Win"));
   invoke('get_wake_word_enabled')
     .then((enabled) => {
       renderWakeToggle(enabled);

@@ -54,7 +54,7 @@ One model handles conversation, tool calling, and screen analysis. Each provider
 
 ### Speech
 
-Byte currently supports [Whisper](https://github.com/ggml-org/whisper.cpp) (`whisper-cli.exe` with a `ggml-*.bin` model) for speech recognition and [Piper](https://github.com/rhasspy/piper) with a voice such as `en_US-lessac-high` for speech. Place them in `%APPDATA%\Byte\models`, or set their paths under `speech_tools` in `%APPDATA%\Byte\config\config.json`.
+Byte currently supports [Whisper](https://github.com/ggml-org/whisper.cpp) (`whisper-cli.exe` with a `ggml-*.bin` model) for speech recognition and Phonon TTS for speech. Phonon runs offline on the CPU and always speaks with its built-in Maeve voice (British English); its speaking speed can't be changed. Put Whisper in `%APPDATA%\Byte\models` and the whole Phonon folder (`phonon.exe` with its `_internal` and `model` folders) in `%APPDATA%\Byte\models\phonon`. You can also set their paths under `speech_tools` in `%APPDATA%\Byte\config\config.json` (`whisper_exe`, `whisper_model`, `phonon_exe`, and optionally `phonon_model`). To fix how a word is pronounced, add a line such as `Snaehath = Snay hath` to `lexicon.txt` next to `phonon.exe`.
 
 ## Desktop capabilities
 
@@ -99,7 +99,7 @@ Byte lives in the system tray. Left-click the tray icon to show the orb; right-c
 - Windows 10 or 11
 - Rust toolchain
 - Ollama with at least one model installed, or an API key for OpenAI, Claude, Gemini or OpenRouter
-- Whisper and Piper with their model files (the supported speech engines)
+- Whisper with a model file, and Phonon TTS (the supported speech engines)
 - Optional: [Spotlight-Win](https://snaehath.github.io/Win-Spotlight/) 0.6.2 or later, to find and open your files
 
 ## Run

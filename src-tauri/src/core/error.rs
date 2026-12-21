@@ -10,7 +10,7 @@ pub enum ByteError {
     CloudError(String),
     /// Whisper Speech-to-Text transcription failure
     TranscriptionFailed(String),
-    /// Piper Text-to-Speech synthesis failure
+    /// Phonon Text-to-Speech synthesis failure
     SynthesisFailed(String),
     /// Pipeline operation timed out
     Timeout { stage: String, duration_ms: u64 },

@@ -1,6 +1,6 @@
 use std::path::Path;
 use crate::audio::stt::{SpeechToText, WhisperStt};
-use crate::audio::tts::{TextToSpeech, PiperTts};
+use crate::audio::tts::{TextToSpeech, PhononTts};
 use crate::audio::playback::{play_audio_file, play_audio_file_with};
 use crate::config::paths::BytePaths;
 
@@ -13,7 +13,7 @@ impl Default for SpeechService {
     fn default() -> Self {
         Self {
             stt: Box::new(WhisperStt::default()),
-            tts: Box::new(PiperTts::default()),
+            tts: Box::new(PhononTts::default()),
         }
     }
 }
@@ -25,13 +25,13 @@ impl SpeechService {
     }
 
     /// Synthesize speech to a temporary WAV file without playing it
-    pub fn synthesize(&self, text: &str, speed: f32) -> Result<std::path::PathBuf, String> {
+    pub fn synthesize(&self, text: &str) -> Result<std::path::PathBuf, String> {
         let ts = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis();
         let output_wav = BytePaths::tts_output_dir().join(format!("speech_{}.wav", ts));
-        self.tts.synthesize(text, &output_wav, speed)?;
+        self.tts.synthesize(text, &output_wav)?;
         Ok(output_wav)
     }
 
@@ -49,8 +49,8 @@ impl SpeechService {
     }
 
     /// Synthesize speech from text and play it out loud (blocking until done)
-    pub fn speak(&self, text: &str, speed: f32) -> Result<(), String> {
-        let output_wav = self.synthesize(text, speed)?;
+    pub fn speak(&self, text: &str) -> Result<(), String> {
+        let output_wav = self.synthesize(text)?;
         self.play(&output_wav);
         Ok(())
     }

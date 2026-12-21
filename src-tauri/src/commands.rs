@@ -834,10 +834,9 @@ async fn run_interaction(
     log::info!("Intent {:?} (auto_listen: {})", intent, auto_listen);
 
     // 4. Speak.
-    let speed = crate::config::AppConfig::load().audio.voice_speed;
     let synth_timer = StageTimer::start();
     let text = response.clone();
-    let synth_task = tokio::task::spawn_blocking(move || SpeechService::default().synthesize(&text, speed));
+    let synth_task = tokio::task::spawn_blocking(move || SpeechService::default().synthesize(&text));
     let wav = tokio::select! {
         res = tokio::time::timeout(std::time::Duration::from_secs(TTS_SYNTH_TIMEOUT_SECS), synth_task) => match res {
             Ok(Ok(Ok(path))) => Some(path),

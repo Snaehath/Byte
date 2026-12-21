@@ -121,7 +121,6 @@ pub struct AudioConfig {
     pub sample_rate: u32,
     pub silence_duration_ms: u64,
     pub min_recording_ms: u64,
-    pub voice_speed: f32,
 }
 
 impl Default for AudioConfig {
@@ -130,7 +129,6 @@ impl Default for AudioConfig {
             sample_rate: 16000,
             silence_duration_ms: 1500,
             min_recording_ms: 1000,
-            voice_speed: 1.0,
         }
     }
 }
@@ -140,8 +138,9 @@ impl Default for AudioConfig {
 pub struct SpeechToolPaths {
     pub whisper_exe: String,
     pub whisper_model: String,
-    pub piper_exe: String,
-    pub piper_model: String,
+    pub phonon_exe: String,
+    /// Phonon model folder. Empty means the `model` folder next to phonon.exe.
+    pub phonon_model: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

@@ -512,7 +512,7 @@
           <li><div class="dot">01</div><h3>Hear</h3><p>Records until you stop talking and turns it into text.</p><span class="tech">Whisper · on your PC</span></li>
           <li><div class="dot">02</div><h3>Think</h3><p>Understands the request and picks the right tool.</p><span class="tech">Ollama · or a cloud API</span></li>
           <li><div class="dot">03</div><h3>Act</h3><p>Does it natively on Windows — and asks first before looking at your screen.</p><span class="tech">Rust · Win32</span></li>
-          <li><div class="dot">04</div><h3>Speak</h3><p>Answers in a natural voice and listens again if it asked you something.</p><span class="tech">Piper · on your PC</span></li>
+          <li><div class="dot">04</div><h3>Speak</h3><p>Answers in a natural voice and listens again if it asked you something.</p><span class="tech">Phonon · on your PC</span></li>
         </ol>
       </div>
     </section>
@@ -574,13 +574,13 @@
           </article>
           <article class="step rv">
             <h3>Add ears and a voice</h3>
-            <p>Byte supports <a href="https://github.com/ggml-org/whisper.cpp/releases" rel="noopener">Whisper</a> for hearing and <a href="https://github.com/rhasspy/piper/releases" rel="noopener">Piper</a> for speaking. Put them with a <a href="https://huggingface.co/ggerganov/whisper.cpp/tree/main" rel="noopener">Whisper model</a> and a <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/high" rel="noopener">Piper voice</a> in:</p>
+            <p>Byte supports <a href="https://github.com/ggml-org/whisper.cpp/releases" rel="noopener">Whisper</a> for hearing and Phonon for speaking. Put them with a <a href="https://huggingface.co/ggerganov/whisper.cpp/tree/main" rel="noopener">Whisper model</a> in:</p>
             <div class="code"><pre><code><span class="c"># %APPDATA%\Byte\models</span>
 whisper-cli.exe
 ggml-tiny.en.bin
-piper.exe
-en_US-lessac-high.onnx
-en_US-lessac-high.onnx.json</code></pre><button class="copy" type="button" aria-label="Copy file list"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+phonon\phonon.exe
+phonon\_internal\
+phonon\model\</code></pre><button class="copy" type="button" aria-label="Copy file list"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>
           </article>
           <article class="step rv">
             <h3>Install Byte</h3>

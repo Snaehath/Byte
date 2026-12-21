@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn frame_count_matches_duration() {
-        let sr = 22050.0;
+        let sr = 24000.0;
         let env = analyze(&tone(200.0, sr, 1.0), sr);
         assert_eq!(env.frames.len() % 4, 0);
         let n = env.frames.len() / 4;
@@ -172,13 +172,13 @@ mod tests {
 
     #[test]
     fn silence_is_zero() {
-        let env = analyze(&vec![0.0; 22050], 22050.0);
+        let env = analyze(&vec![0.0; 24000], 24000.0);
         assert!(env.frames.iter().all(|&v| v == 0));
     }
 
     #[test]
     fn bands_follow_frequency() {
-        let sr = 22050.0;
+        let sr = 24000.0;
         // Low tone then high tone: low band should dominate the first half,
         // high band the second half.
         let mut s = tone(150.0, sr, 0.5);
