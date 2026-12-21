@@ -58,8 +58,8 @@ fn wallpaper_name(path: &Path) -> String {
 impl DesktopTool for SetWallpaperTool {
     fn name(&self) -> &str { "set_wallpaper" }
     fn description(&self) -> &str {
-        "Change the desktop wallpaper. Picks a random image from the user's wallpaper folder, or uses a specific image. \
-         Call it even if you don't know the folder: it remembers the last folder used and asks if it needs one."
+        "Change the desktop wallpaper. For \"change my wallpaper\" or \"surprise me\", call it with no arguments: it picks a random image \
+         from the remembered folder, and asks the user itself if it needs one. Never ask which wallpaper."
     }
     fn parameters_schema(&self) -> serde_json::Value {
         serde_json::json!({

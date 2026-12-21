@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 use crate::platform::windows::shell_open;
+use crate::platform::spotlight::Match;
+use crate::tools::spotlight::best_match;
 use crate::tools::{str_param, DesktopTool, ToolFuture};
 
 pub struct OpenApplicationTool;
@@ -37,10 +39,25 @@ impl DesktopTool for OpenApplicationTool {
                 return Err("I can only open apps by name.".to_string());
             }
             let display = name.clone();
-            tokio::task::spawn_blocking(move || launch(&name))
+            let lower = name.trim().to_lowercase();
+            // With Spotlight-Win running, use its index for confident matches.
+            let mut suggestion = None;
+            if builtin(&lower).is_none() {
+                if let Some((mut link, item)) = best_match(start_menu_name(&lower), "app").await {
+                    if item.matched <= Match::Acronym && link.open(&item.path).await.is_ok() {
+                        return Ok(format!("Opening {display}."));
+                    }
+                    suggestion = Some(item.name);
+                }
+            }
+            let launched = tokio::task::spawn_blocking(move || launch(&name))
                 .await
-                .map_err(|e| format!("App launch task failed: {e}"))??;
-            Ok(format!("Opening {display}."))
+                .map_err(|e| format!("App launch task failed: {e}"))?;
+            match (launched, suggestion) {
+                (Ok(()), _) => Ok(format!("Opening {display}.")),
+                (Err(_), Some(app)) => Err(format!("I couldn't find {display}. Did you mean {app}?")),
+                (Err(error), None) => Err(error),
+            }
         })
     }
 }

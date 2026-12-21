@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use crate::platform::windows::{known_folder, shell_open};
+use crate::platform::spotlight::Match;
+use crate::tools::spotlight::best_match;
 use crate::tools::{str_param, DesktopTool, ToolFuture};
 
 /// Resolve spoken folder names ("downloads", "my documents") or full paths.
@@ -152,7 +154,22 @@ impl DesktopTool for OpenFolderTool {
     ) -> ToolFuture<'a> {
         Box::pin(async move {
             let spoken = str_param(params, "path").ok_or("Which folder should I open?")?;
-            let path = find_folder(spoken, None).ok_or_else(|| format!("I couldn't find a folder called {spoken}. Where is it?"))?;
+            let path = match resolve_folder(spoken) {
+                Some(path) => path,
+                None => {
+                    // Spotlight-Win, if running, also covers the other drives.
+                    if let Some((mut link, item)) = best_match(spoken, "folder").await {
+                        if item.matched == Match::Exact && link.open(&item.path).await.is_ok() {
+                            return Ok(format!("Opening {}.", item.name));
+                        }
+                    }
+                    let name = spoken.to_string();
+                    tokio::task::spawn_blocking(move || find_folder(&name, None))
+                        .await
+                        .map_err(|e| format!("Folder search failed: {e}"))?
+                        .ok_or_else(|| format!("I couldn't find a folder called {spoken}. Where is it?"))?
+                }
+            };
             shell_open(&path.to_string_lossy(), None)?;
             Ok(format!("Opening {}.", folder_label(&path)))
         })

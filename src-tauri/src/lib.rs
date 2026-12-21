@@ -101,7 +101,8 @@ pub fn run() {
             commands::reset_saved_memory,
             commands::get_wake_word_enabled,
             commands::set_wake_word_enabled,
-            commands::open_log_folder
+            commands::open_log_folder,
+            commands::get_spotlight_version
         ])
         // Closing the window (e.g. Alt+F4) keeps Byte running in the tray.
         .on_window_event(|window, event| {
